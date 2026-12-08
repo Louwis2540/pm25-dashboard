@@ -172,12 +172,12 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-  subgraph หน้าบ้าน
+  subgraph FE["หน้าบ้าน"]
     HOME["หน้าแรก = แผนที่ความเสี่ยง (C)<br/>+ แถบแจ้งเตือน (A)"]
     TOPIC["หน้ากลุ่มโรค (D)<br/>จัดเนื้อหาตามเส้นทาง DPSEEA (B)"]
     AUD["เส้นทางตามกลุ่มผู้ใช้ (E)<br/>ระยะหลัง"]
   end
-  subgraph หลังบ้าน
+  subgraph BE["หลังบ้าน"]
     CAT["คลังข้อมูลกลาง + metadata (D)"]
     RULE["เครื่องตรวจเกณฑ์แจ้งเตือน (A)"]
     RISK["สูตรคะแนนความเสี่ยง (C)"]
