@@ -44,6 +44,7 @@ button,.btn,.opt{touch-action:manipulation;min-height:46px}
 @media (min-width:1100px){.wrap{max-width:720px!important}}
 @media (orientation:landscape) and (max-height:500px){#map{height:200px}.head{padding:10px 14px!important}}
 .btn:disabled{opacity:.55;cursor:default}
+[data-adult]{display:flex;flex-direction:column;gap:10px}[data-adult][hidden]{display:none}
 </style></head><body style="padding-top:10px">
 <div id="warn" role="status" hidden style="max-width:720px;margin:10px auto;background:#fff4e0;color:#7a4a00;border-radius:12px;padding:10px 12px;font-size:14px;text-align:center">ระบบบันทึกข้อมูลยังไม่เปิดใช้ ดูผลคัดกรองได้ แต่คำตอบจะไม่ถูกบันทึก</div>
 <div class="wrap"><div class="head"><img alt="กรมควบคุมโรค" src="/ddc-seal.png"><h1>คัดกรองเชิงรุก ฝุ่น PM2.5</h1><p style="font-size:14px">สำนักงานป้องกันควบคุมโรคที่ 7 ขอนแก่น</p></div><div id="v"></div></div>
@@ -69,6 +70,9 @@ const SYM=[["resp","อาการระบบทางเดินหายใ
 ["eye","อาการทางตา","ตาแดง|แสบตา|เคืองตา|น้ำตาไหลมาก|คันตา|มีสารคัดหลั่ง/มีขี้ตา|มองภาพไม่ชัด|อื่นๆ"],
 ["skin","อาการทางผิวหนัง","มีผื่นแดง|คันตามร่างกาย|มีตุ่มแดง|มีตุ่มน้ำ|ผิวหนังเป็นขุย/ลอก|ผื่นบวมนูนแดง (อาจเป็นลมพิษ)|อื่นๆ"]];
 const BEH=L_("เช็กค่าฝุ่น PM2.5 ก่อนออกจากที่พัก|ลดเวลาทำกิจกรรมนอกที่พัก|งดออกกำลังกายกลางแจ้ง|ปิดประตูหน้าต่างให้มิดชิด|งดจุดธูป เทียน เทียนหอม ยากันยุงในที่พัก|งดเผาขยะ เผาป่า หรือเศษวัสดุการเกษตร|สวมหน้ากากผ้า/หน้ากากอนามัยก่อนออกจากที่พัก|สวมหน้ากาก N95 ก่อนออกจากที่พัก");
+const child=()=>A.age!==undefined&&A.age!==""&&+A.age<=5,baby=()=>child()&&+A.age<2;
+const adult=h=>`<div data-adult ${child()?"hidden":""}>${h}</div>`;
+const skipB=i=>baby()&&i>=6;   // เด็กต่ำกว่า 2 ปี ไม่ถามเรื่องหน้ากาก
 const hasSym=()=>SYM.some(s=>A[s[0]]==="มี");
 
 const STEPS=[
@@ -82,16 +86,16 @@ const STEPS=[
   return card(`<h2>${stu()?"ปักหมุดที่โรงเรียน":staff()?"บ้านของผู้ตอบ":"ปักหมุดที่คุณอยู่"}</h2>${staff()&&!stu()?text("house","บ้านเลขที่ (หรือปักหมุดแทนได้)"):""}<button class="btn" id="gps">📍 ใช้ตำแหน่งปัจจุบัน</button><div id="map"></div><p class="note" id="pin">${A.lat?`หมุด: ${A.lat}, ${A.lng}`:"แตะแผนที่เพื่อปักหมุด ลากแก้ได้"}</p><div id="pm">${pmBox()}</div>`)+card(`${stu()?"":text("moo","หมู่ที่","number")}${sel("pv","จังหวัด",pv)}${sel("am","อำเภอ",am)}${text("tb","ตำบล")}`)},
   ok(){if(!A.lat&&!(staff()&&A.house))return staff()&&!stu()?"ใส่บ้านเลขที่หรือปักหมุด":"ปักหมุดก่อน";if(!A.pv||!A.am||!A.tb)return"เลือกจังหวัด อำเภอ และกรอกตำบล"}},
  {t:"ข้อมูลทั่วไป",h(){let h=text("age","อายุ (ปี)","number")+radio("sex","เพศ","ชาย|หญิง|เพศทางเลือก (LGBTQ+)");
-  if(!stu())h+=radio("job","อาชีพหลัก","รับราชการ/รัฐวิสาหกิจ|พนักงานบริษัท/เอกชน|นักเรียน/นักศึกษา|เกษตรกร|รับจ้างทั่วไป|ค้าขาย/ธุรกิจส่วนตัว|ว่างงาน/ไม่มีงานแน่นอน|อื่นๆ")+spec("job");
+  if(!stu())h+=adult(radio("job","อาชีพหลัก","รับราชการ/รัฐวิสาหกิจ|พนักงานบริษัท/เอกชน|นักเรียน/นักศึกษา|เกษตรกร|รับจ้างทั่วไป|ค้าขาย/ธุรกิจส่วนตัว|ว่างงาน/ไม่มีงานแน่นอน|อื่นๆ")+spec("job"));
   h+=multi("wall","ฝาบ้านหรือผนังห้องส่วนใหญ่","ไม้|ปูน|ปูนและมีกระจกบานเกล็ด|ครึ่งปูนครึ่งไม้|อื่นๆ")+spec("wall")+radio("vent","การระบายอากาศของห้องพัก","ห้องแอร์ หรือมีเครื่องฟอกอากาศ|ห้องโล่ง เปิดหน้าต่าง ใช้พัดลม|อื่นๆ")+spec("vent")+text("years","อาศัยในพื้นที่นี้มากี่ปี","number");
-  if(!stu())h+=radio("same","ที่ทำงาน/เรียน อยู่อำเภอเดียวกับที่พักไหม","ใช่|ไม่ใช่",true)+(A.same==="ไม่ใช่"?text("o_am","อำเภอ")+text("o_pv","จังหวัด"):"")+radio("work","ลักษณะการทำงาน","ในอาคาร/ห้องมีเครื่องปรับอากาศ|ในอาคาร ไม่มีเครื่องปรับอากาศ|กลางแจ้ง|ทั้งในอาคารและกลางแจ้ง|อื่นๆ",true)+(A.work==="กลางแจ้ง"?text("hours","ชั่วโมงต่อวัน","number"):"")+spec("work");
-  return card(h)},ok(){if(A.age===undefined||A.age===""||!A.sex)return"กรอกอายุและเพศ"}},
- {t:"สุขภาพและแหล่งฝุ่น",h(){return card(yesList("dis","โรคประจำตัวที่แพทย์วินิจฉัย","หอบหืด|ปอดอุดกั้นเรื้อรัง|ความดันโลหิตสูง|เบาหวาน|หัวใจขาดเลือด|ภูมิแพ้ผิวหนัง|ภูมิแพ้ทางเดินหายใจ|อื่นๆ")+multi("vul","กลุ่มเปราะบาง (เพิ่มเพื่อประเมินความเสี่ยง)","หญิงมีครรภ์|ผู้ป่วยติดเตียง")+radio("smoke","ปัจจุบันสูบบุหรี่ไหม","ไม่สูบ|สูบ|เคยสูบแต่เลิกแล้ว")+radio("hsmoke","สมาชิกในบ้านสูบบุหรี่ไหม","ไม่สูบ|สูบ|เคยสูบแต่เลิกแล้ว"))+card(yesList("src","7 วันที่ผ่านมา มีแหล่งกำเนิดฝุ่นในรัศมี 5 กม. จากบ้านหรือที่ทำงานไหม","หุงต้มด้วยถ่าน|เผาใบไม้/ขยะ|เผาป่า|เผาถ่าน|ก่อสร้าง|โรงงาน|เผาผลผลิตเกษตร (อ้อย ตอซัง ข้าวโพด)|จุดธูป/ศาลเจ้า|อื่นๆ"))},
-  ok(){if(!A.dis||!A.smoke||!A.hsmoke||!A.src)return"ตอบให้ครบ"}},
+  if(!stu())h+=adult(radio("same","ที่ทำงาน/เรียน อยู่อำเภอเดียวกับที่พักไหม","ใช่|ไม่ใช่",true)+(A.same==="ไม่ใช่"?text("o_am","อำเภอ")+text("o_pv","จังหวัด"):"")+radio("work","ลักษณะการทำงาน","ในอาคาร/ห้องมีเครื่องปรับอากาศ|ในอาคาร ไม่มีเครื่องปรับอากาศ|กลางแจ้ง|ทั้งในอาคารและกลางแจ้ง|อื่นๆ",true)+(A.work==="กลางแจ้ง"?text("hours","ชั่วโมงต่อวัน","number"):"")+spec("work"));
+  return card(h)},ok(){if(A.age===undefined||A.age===""||!A.sex)return"กรอกอายุและเพศ";if(child())["job","job_ot","same","o_am","o_pv","work","hours","work_ot","smoke"].forEach(k=>delete A[k]);if(child()){if(A.dis_l)A.dis_l=A.dis_l.filter(x=>!/ปอดอุดกั้น|ความดัน|หัวใจขาดเลือด/.test(x));if(A.vul)A.vul=A.vul.filter(x=>x!=="หญิงมีครรภ์")}if(baby()){delete A.b6;delete A.b7}}},
+ {t:"สุขภาพและแหล่งฝุ่น",h(){return card(yesList("dis","โรคประจำตัวที่แพทย์วินิจฉัย",child()?"หอบหืด|เบาหวาน|ภูมิแพ้ผิวหนัง|ภูมิแพ้ทางเดินหายใจ|อื่นๆ":"หอบหืด|ปอดอุดกั้นเรื้อรัง|ความดันโลหิตสูง|เบาหวาน|หัวใจขาดเลือด|ภูมิแพ้ผิวหนัง|ภูมิแพ้ทางเดินหายใจ|อื่นๆ")+multi("vul","กลุ่มเปราะบาง (เพิ่มเพื่อประเมินความเสี่ยง)",child()?"ผู้ป่วยติดเตียง":"หญิงมีครรภ์|ผู้ป่วยติดเตียง")+(child()?"":radio("smoke","ปัจจุบันสูบบุหรี่ไหม","ไม่สูบ|สูบ|เคยสูบแต่เลิกแล้ว"))+radio("hsmoke","สมาชิกในบ้านสูบบุหรี่ไหม","ไม่สูบ|สูบ|เคยสูบแต่เลิกแล้ว"))+card(yesList("src","7 วันที่ผ่านมา มีแหล่งกำเนิดฝุ่นในรัศมี 5 กม. จากบ้านหรือที่ทำงานไหม","หุงต้มด้วยถ่าน|เผาใบไม้/ขยะ|เผาป่า|เผาถ่าน|ก่อสร้าง|โรงงาน|เผาผลผลิตเกษตร (อ้อย ตอซัง ข้าวโพด)|จุดธูป/ศาลเจ้า|อื่นๆ"))},
+  ok(){if(!A.dis||(!child()&&!A.smoke)||!A.hsmoke||!A.src)return"ตอบให้ครบ"}},
  {t:"อาการใน 7 วัน",h(){let h=SYM.map(s=>card(yesList(s[0],s[1],s[2]))).join("");
   if(hasSym())h+=card(radio("treat","การรักษาอาการข้างต้น","ไม่ได้รักษา|รักษา",true)+(A.treat==="รักษา"?multi("treat_l","รักษาอย่างไร","ซื้อยากินเอง|ไปหน่วยบริการสุขภาพ"):""));return h},
   ok(){if(SYM.some(s=>!A[s[0]]))return"ตอบ มี/ไม่มี ให้ครบ 4 กลุ่ม";if(SYM.some(s=>A[s[0]]==="มี"&&!(A[s[0]+"_l"]||[]).length))return"เลือกอาการในกลุ่มที่ตอบว่ามี";if(hasSym()&&!A.treat)return"ตอบเรื่องการรักษา"}},
- {t:"การป้องกันฝุ่น",h(){return card(BEH.map((b,i)=>radio("b"+i,`${i+1}. ${b}`,"เป็นประจำ|บางครั้ง|ไม่เคย")).join(""))},ok(){if(BEH.some((_,i)=>!A["b"+i]))return"ตอบให้ครบ 8 ข้อ"}}
+ {t:"การป้องกันฝุ่น",h(){return card((child()?`<p class="note">ผู้ปกครองหรือผู้ดูแลตอบเรื่องการป้องกันฝุ่นให้เด็ก</p>`:"")+BEH.map((b,i)=>skipB(i)?"":radio("b"+i,`${i+1}. ${b}`,"เป็นประจำ|บางครั้ง|ไม่เคย")).join(""))},ok(){if(BEH.some((_,i)=>!skipB(i)&&!A["b"+i]))return"ตอบให้ครบทุกข้อ"}}
 ];
 function pmBox(){const p=PM;if(p===null)return`<p class="note">ยังไม่มีค่าฝุ่นของตำแหน่งนี้</p>`;const[c,n]=p>75?["#c62828","มีผลกระทบต่อสุขภาพ"]:p>37.5?["#e8710a","เริ่มมีผลกระทบ"]:p>25?["#b58b00","ปานกลาง"]:p>15?["#128a2f","ดี"]:["#0086c3","ดีมาก"];return`<div class="pm" style="background:${c}">PM2.5 ที่ตำแหน่งนี้ ${p} µg/m³ · ${n}<br><small>ค่าประมาณรายชั่วโมงจากดาวเทียม GISTDA</small></div>`}
 function showPm(){const e=document.getElementById("pm");if(e)e.innerHTML=pmBox()}
@@ -104,6 +108,8 @@ function result(){const[l,d,vul]=level();
  const M={r:["#c62828","ระดับแดง · ควรพบแพทย์ทันที",["หยุดกิจกรรมที่ใช้แรง อยู่ในห้องที่ปิดมิดชิดระหว่างเตรียมเดินทาง","เจ็บอกรุนแรง หายใจลำบาก หรือหมดแรง โทร 1669"],["ไปโรงพยาบาลทันที ไม่ต้องรอดูอาการ"],["เตรียมยาที่ใช้ประจำ ประวัติโรค และผู้ดูแลไปด้วย"]],
  y:["#b58b00","ระดับเหลือง · เฝ้าระวังใกล้ชิด",["ลดหรืองดกิจกรรมกลางแจ้ง","สวมหน้ากากกันฝุ่น เช่น N95 เมื่อออกนอกอาคาร","ปิดประตูหน้าต่าง ใช้ห้องปลอดฝุ่นถ้ามี"],["อาการไม่ดีขึ้นหรือเป็นมากขึ้น ให้ไป รพ.สต. หรือโรงพยาบาล"],["เตรียมยาประจำตัวและหน้ากากให้พร้อม คัดกรองซ้ำพรุ่งนี้"]],
  g:["#128a2f","ระดับเขียว · ยังไม่พบสัญญาณเตือน",["เช็กค่าฝุ่นก่อนออกจากบ้าน","ป้องกันตัวตามระดับค่าฝุ่น งดการเผา"],["หากเริ่มมีอาการ ปรึกษา รพ.สต. หรือโรงพยาบาลใกล้บ้าน"],["มีหน้ากากกันฝุ่นสำรองไว้"]]}[l];
+ if(child()){const m=baby()?"เด็กอายุต่ำกว่า 2 ปี ห้ามสวมหน้ากาก ให้อยู่ในอาคารที่ปิดมิดชิด":"หากต้องออกนอกอาคาร ใช้หน้ากากขนาดพอดีกับเด็ก และมีผู้ใหญ่ดูแล";
+  M[2]=M[2].filter(x=>!x.includes("หน้ากาก")).concat(m);M[4]=M[4].map(x=>x.replace(/ และหน้ากากให้พร้อม|และหน้ากากให้พร้อม/,"ให้พร้อม")).filter(x=>!(baby()&&x.includes("หน้ากาก")));if(!M[4].length)M[4]=["เตรียมห้องปลอดฝุ่นสำหรับเด็ก"]}
  const li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join("")}</ul>`;
  v.innerHTML=`<div class="wrap"><div class="res" style="background:${M[0]}"><b>${M[1]}</b>${d.length?"อาการเตือน: "+d.join(", "):""}${vul?"<br>อยู่ในกลุ่มเปราะบาง":""}</div>${pmBox()}${card(`<h2>การปฏิบัติตัว</h2>${li(M[2])}<h2>การเข้ารับบริการสุขภาพ</h2>${li(M[3])}<h2>การเตรียมความพร้อม</h2>${li(M[4])}${stu()?"<p><b>ครู: แจ้งผู้ปกครองถึงผลคัดกรอง</b></p>":""}${l==="r"?'<a class="btn p" style="background:#c62828;border-color:#c62828" href="tel:1669">โทร 1669</a>':""}<p class="note">เกณฑ์ระดับสีเป็นร่างเพื่อทดลอง ยังไม่ผ่านแพทย์หรือผู้เชี่ยวชาญ และไม่ใช่การวินิจฉัยโรค</p>`)}<button class="btn p" id="save" ${READY===false?"disabled":""}>${READY===false?"ยังบันทึกไม่ได้ (ระบบยังไม่เปิดใช้)":"บันทึกผลคัดกรอง"}</button><button class="btn" id="back">ย้อนกลับแก้คำตอบ</button></div>`;
  v.querySelector("#back").onclick=()=>{step--;draw()};v.querySelector("#save").onclick=ask;scrollTo(0,0)}
@@ -130,7 +136,7 @@ function draw(keep){const y=scrollY;if(map){map.remove();map=null;mk=null}if(A.p
  v.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{A.role=b.dataset.role;draw(true)});
  if(step===2){initMap();bindGps()}
  scrollTo(0,keep?y:0)}
-v.addEventListener("input",e=>{const t=e.target;if(t.dataset.k&&t.tagName==="INPUT")A[t.dataset.k]=t.value});
+v.addEventListener("input",e=>{const t=e.target;if(t.dataset.k&&t.tagName==="INPUT"){A[t.dataset.k]=t.value;if(t.dataset.k==="age")v.querySelectorAll("[data-adult]").forEach(e=>e.hidden=child())}});
 v.addEventListener("change",e=>{const t=e.target;if(t.dataset.c)A[t.dataset.c]=t.checked;else if(t.dataset.k){A[t.dataset.k]=t.value;if(t.dataset.k==="pv")A.am=""}else if(t.type==="radio")A[t.name]=t.value;else if(t.type==="checkbox")A[t.name]=[...v.querySelectorAll(`input[name="${t.name}"]:checked`)].map(x=>x.value);if(t.dataset.re)draw(true)});
 draw();
 fetch("/api/screening/status",{cache:"no-store"}).then(r=>r.json()).then(j=>{READY=!!j.ready;document.getElementById("warn").hidden=READY}).catch(()=>{});
