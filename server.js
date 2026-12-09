@@ -129,6 +129,7 @@ app.get('/assess', (req, res) => res.sendFile(path.join(__dirname, 'assess.html'
 
 /* ── คัดกรองเชิงรุก PM2.5 — ส่งต่อคำตอบไป Apps Script (Google Sheet)
    ตั้ง SCREENING_SHEET_URL และ SCREENING_TOKEN ใน environment เท่านั้น ห้ามใส่ในไฟล์ · ไม่ log คำตอบ ── */
+app.get(['/app','/app/hospital','/app/clinic','/app/prep','/app/protect'], (req, res) => res.sendFile(path.join(__dirname, 'app.html')));   // แอป PM2.5 ใกล้ตัว (เมนูเหมือน LINE OA)
 app.get('/screening', (req, res) => res.sendFile(path.join(__dirname, 'screening.html')));
 const screeningReady = () => Boolean(process.env.SCREENING_SHEET_URL && process.env.SCREENING_TOKEN);
 app.get('/api/screening/status', (req, res) => res.set('Cache-Control', 'no-store').json({ ready: screeningReady() }));
