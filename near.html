@@ -105,6 +105,23 @@ ul.tick svg{width:22px;height:22px;color:var(--accent);margin-top:1px}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 .center{align-items:center;text-align:center}
 @media (max-width:380px){.big .v{font-size:74px}h1{font-size:25px}}
+/* รองรับหลายอุปกรณ์และระบบปฏิบัติการ */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light}
+body{min-height:100vh;min-height:100dvh;overflow-wrap:break-word;-webkit-tap-highlight-color:transparent;
+ padding-left:max(14px,env(safe-area-inset-left,0px))!important;padding-right:max(14px,env(safe-area-inset-right,0px))!important;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+img,svg{max-width:100%}
+.wrap,.card,.opts,label.f{min-width:0}
+input,select,textarea{font-size:16px!important;max-width:100%}  /* กัน iOS ซูมอัตโนมัติ */
+input[type=text],input[type=number],select{min-height:46px}
+button,.btn,.opt{touch-action:manipulation;min-height:46px}
+.opt{-webkit-user-select:none;user-select:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:#fff}}
+.card{-webkit-backdrop-filter:blur(14px)}
+.ov{overflow:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+@media (max-width:360px){body{font-size:15px}h1{font-size:22px!important}.card{padding:13px!important}.pn div{grid-template-columns:1fr!important;gap:2px!important}.row,.row2{grid-template-columns:1fr!important}}
+@media (min-width:700px){.wrap{max-width:620px!important}.card{padding:22px!important}.opts{display:grid;grid-template-columns:1fr 1fr}.pn div{grid-template-columns:140px 1fr!important}#map{height:360px}}
+@media (min-width:1100px){.wrap{max-width:720px!important}}
+@media (orientation:landscape) and (max-height:500px){#map{height:200px}.head{padding:10px 14px!important}}
 </style>
 </head>
 <body>
@@ -127,8 +144,7 @@ ul.tick svg{width:22px;height:22px;color:var(--accent);margin-top:1px}
 </div>
 
 <script>
-// ลิงก์ไปหน้าประเมินความเสี่ยง (ว่างไว้ = ไม่แสดงปุ่ม)
-const ASSESS_URL = "/assess";
+let LAST = null;   // พิกัดล่าสุด ส่งต่อหน้าคัดกรองผ่าน # (ไม่ถูกส่งไปเซิร์ฟเวอร์ใน URL)
 const LV = [
   { max: 15, name: "ดีมาก", c: "#009ede", summary: "ทำกิจกรรมกลางแจ้งได้ตามปกติ ไม่มีข้อจำกัด",
     pub: ["ทำกิจกรรมกลางแจ้งและท่องเที่ยวได้ตามปกติ"], risk: ["ทำกิจกรรมกลางแจ้งและท่องเที่ยวได้ตามปกติ"] },
@@ -177,23 +193,20 @@ function consent() {
   view.innerHTML = `
   <section class="card" aria-labelledby="pn-h">
     <span class="tag">ประกาศความเป็นส่วนตัว</span>
-    <h2 id="pn-h">ก่อนใช้ตำแหน่งของคุณ โปรดอ่านและยอมรับ</h2>
+    <h2 id="pn-h">ก่อนใช้ตำแหน่งของคุณ โปรดอ่าน</h2>
     <dl class="pn">
       <div><dt>ผู้ดูแลข้อมูล</dt><dd>สำนักงานป้องกันควบคุมโรคที่ 7 ขอนแก่น กรมควบคุมโรค</dd></div>
       <div><dt>ข้อมูลที่ใช้</dt><dd>พิกัดตำแหน่งปัจจุบันของเครื่อง (ละติจูด ลองจิจูด) หลังจากที่คุณอนุญาตในเบราว์เซอร์</dd></div>
       <div><dt>วัตถุประสงค์</dt><dd>แสดงค่าฝุ่น PM<sub>2.5</sub> ณ ตำแหน่งของคุณเท่านั้น</dd></div>
       <div><dt>ส่งต่อให้ใคร</dt><dd>ส่งพิกัดไปยัง GISTDA ผ่านระบบของเรา เพื่อค้นหาค่าฝุ่น</dd></div>
-      <div><dt>การเก็บ</dt><dd>ไม่บันทึกพิกัดและไม่ระบุตัวตน ใช้เฉพาะครั้งนี้</dd></div>
+      <div><dt>การเก็บ</dt><dd>การเช็กฝุ่นไม่บันทึกพิกัดและไม่ระบุตัวตน พิกัดจะถูกบันทึกเฉพาะเมื่อคุณทำแบบคัดกรองเชิงรุกและกดยอมรับ</dd></div>
       <div><dt>สิทธิของคุณ</dt><dd>ไม่ยอมรับได้ และปิดการอนุญาตตำแหน่งในตั้งค่าเครื่องได้ทุกเมื่อ ต้องยอมรับใหม่ทุกครั้งที่เปิดหน้านี้</dd></div>
       <div><dt>ติดต่อ</dt><dd>สำนักงานป้องกันควบคุมโรคที่ 7 ขอนแก่น<br>181/37 ซอยราชประชา ถนนศรีจันทร์ ตำบลในเมือง อำเภอเมือง จังหวัดขอนแก่น 40000<br>โทรศัพท์ <a href="tel:043222818">043-222818-9</a></dd></div>
     </dl>
-    <label class="agree" for="agree"><input type="checkbox" id="agree"><span>ฉันได้อ่านและยอมรับประกาศความเป็นส่วนตัวนี้</span></label>
-    <button class="btn primary" id="go" type="button" disabled>${I.pin}ยอมรับและใช้ตำแหน่งของฉัน</button>
-    <a class="btn ghost" href="https://pm25-dashboard-ex8l.onrender.com" target="_blank" rel="noopener">ไม่ยอมรับ ดูค่าฝุ่นรายจังหวัดแทน</a>
+    <button class="btn primary" id="go" type="button">ยอมรับ</button>
+    <a class="btn ghost" href="/">ย้อนกลับ</a>
   </section>`;
-  const ck = $("#agree"), go = $("#go");
-  ck.addEventListener("change", () => { go.disabled = !ck.checked; });
-  go.addEventListener("click", () => { if (ck.checked) run(); });
+  $("#go").addEventListener("click", run);
 }
 
 function loading(msg) {
@@ -262,8 +275,13 @@ function result(d) {
     <div class="stat"><span class="k">เฉลี่ย 24 ชม.</span><span class="n num">${f1(d.avg)}</span><span class="l"><i style="background:${LV[la].c}"></i>${LV[la].name}</span></div>
     <div class="stat"><span class="k">สูงสุดใน 24 ชม.</span><span class="n num">${f1(mx[0])}</span><span class="l"><i style="background:${mxL.c}"></i>เวลา ${mxHour}</span></div>
   </section>
-  ${ASSESS_URL ? `<a class="btn primary" href="${ASSESS_URL}">${I.clip}ทำแบบประเมินความเสี่ยงของฉัน</a>
-  <p class="note" style="text-align:center;margin-top:-6px">2 ขั้น ประมาณ 1 นาที คำตอบสุขภาพไม่ถูกส่งหรือบันทึก</p>` : ""}
+  <section class="card" aria-label="ขั้นตอน">
+    <h2>ขั้นต่อไป: ทำแบบคัดกรอง</h2>
+    <div style="display:flex;gap:12px;align-items:center"><span style="width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#128a2f;color:#fff">✓</span><span style="line-height:1.35"><b style="font-weight:600">เช็กค่าฝุ่นที่คุณอยู่</b><br><span class="note">เสร็จแล้ว</span></span></div>
+    <div style="display:flex;gap:12px;align-items:center"><span style="width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#1c6ed6;color:#fff">2</span><span style="line-height:1.35"><b style="font-weight:600">ทำแบบคัดกรองเชิงรุก</b><br><span class="note">ตอบเรื่องสุขภาพ อาการ และการป้องกันฝุ่น</span></span></div>
+    <div style="display:flex;gap:12px;align-items:center"><span style="width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#eef3f9;color:#3e4c62">3</span><span style="line-height:1.35"><b style="font-weight:600">รับผลและคำแนะนำ</b><br><span class="note">ระดับความเสี่ยง และสิ่งที่ควรทำ</span></span></div>
+    <button class="btn primary" id="scr" type="button">${I.clip}คัดกรองเชิงรุก ฝุ่น PM2.5</button>
+  </section>
   <section class="card">
     <h2>ย้อนหลัง 24 ชั่วโมง</h2>
     ${chart(d.hist, lv)}
@@ -281,6 +299,7 @@ function result(d) {
   <p class="src">ค่าประมาณจากดาวเทียมและแบบจำลองของ GISTDA ณ จุดที่คุณอยู่ อาจต่างจากค่าสถานีตรวจวัดของกรมควบคุมมลพิษ (Air4Thai) ใช้เพื่อเฝ้าระวังและสื่อสารความเสี่ยง ไม่ใช่การวินิจฉัยโรค</p>
   <button class="btn ghost" id="again" type="button">อัปเดตค่าฝุ่น</button>`;
   $("#again").addEventListener("click", run);
+  $("#scr").addEventListener("click", () => { location.href = "/screening#" + new URLSearchParams({ lat: LAST.latitude, lng: LAST.longitude, pm: d.pm25 }); });
 }
 
 function failed(title, text) {
@@ -308,6 +327,7 @@ async function run() {
   let c;
   try { c = await getPos(); }
   catch (e) { return e && e.code === 1 ? denied() : failed("หาตำแหน่งของเครื่องไม่ได้", "ตรวจว่าเปิดบริการตำแหน่งของเครื่องไว้ แล้วลองอีกครั้ง หรือดูค่าฝุ่นรายจังหวัดแทนได้"); }
+  LAST = c;
   loading();
   try {
     const r = await fetch("/api/pm25/near", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lat: c.latitude, lng: c.longitude }), cache: "no-store" });

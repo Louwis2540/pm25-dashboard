@@ -1,0 +1,143 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>คัดกรองเชิงรุก ฝุ่น PM2.5 · สคร.7</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+@font-face{font-family:LS;font-weight:400;font-display:swap;src:url(/fonts/ls-Rg.woff2) format('woff2')}@font-face{font-family:LS;font-weight:700;font-display:swap;src:url(/fonts/ls-Bd.woff2) format('woff2')}
+:root{--bg:#c9e0f0;--bg2:#e0efe6;--ink:#0f1b2d;--ink2:#3e4c62;--ink3:#5d6b80;--line:#b4c8dd;--h1:#0e2a47;--accent:#1c6ed6;--on:#dbe9fb;--sh:0 10px 26px rgba(14,42,71,.13),0 1px 3px rgba(14,42,71,.1)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--bg),var(--bg2)) fixed;color:var(--ink);font:16px/1.55 LS,system-ui,sans-serif;padding:0 14px 40px}
+.demo{margin:0 calc(-1 * max(14px,env(safe-area-inset-left,0px))) 12px;background:#fff4e0;color:#7a4a00;font-size:13px;padding:7px 14px;text-align:center}
+.wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:25px;line-height:1.25}h2{margin:0;font-size:18px}h3{margin:6px 0 0;font-size:15.5px}p{margin:0}
+.head{background:linear-gradient(135deg,var(--h1),var(--accent));color:#fff;border-radius:22px;padding:16px}.head img{height:40px;background:#fff;border-radius:10px;padding:4px 8px;margin-bottom:8px}
+.card{background:rgba(255,255,255,.86);backdrop-filter:blur(14px);border:1px solid #fff;box-shadow:var(--sh);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+button,input,select{font:inherit;color:inherit}
+.btn{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:13px;min-height:50px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;color:var(--ink);display:block}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}.btn small{display:block;font-weight:400;font-size:13px;color:var(--ink3)}
+.row{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+input[type=text],input[type=number],select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px;background:#fff}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:15px}
+.opt{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;font-size:15px}.opt input{width:20px;height:20px;flex:none;accent-color:var(--accent)}.opt:has(:checked){background:var(--on);border-color:var(--accent)}
+.opts{display:flex;flex-direction:column;gap:6px}.bars{display:flex;gap:5px}.bars i{flex:1;height:6px;border-radius:3px;background:#fff}.bars i.on{background:var(--accent)}
+.note{font-size:13px;color:var(--ink3)}.err{color:#c62828;font-weight:700;font-size:14px}
+#map{height:260px;border-radius:14px;border:1px solid var(--line);z-index:0;background:#e8eef4}
+.pm{border-radius:14px;padding:10px 12px;color:#fff;font-weight:700}
+.res{color:#fff;border-radius:20px;padding:20px;text-align:center}.res b{font-size:26px;display:block}
+ul{margin:0;padding-left:20px}
+.pn{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}.pn div{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:9px 11px;font-size:14px;border-top:1px solid var(--line)}.pn div:first-child{border:0}.pn dt{color:var(--ink3);font-weight:700}.pn dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.ov{position:fixed;inset:0;background:rgba(15,27,45,.5);display:grid;place-items:center;padding:20px;z-index:2000}.ov .card{max-width:340px;width:100%;background:#fff;text-align:center}
+.tick{width:84px;height:84px;border-radius:50%;background:#128a2f;color:#fff;font-size:48px;display:grid;place-items:center;margin:auto;animation:pop .4s}@keyframes pop{from{transform:scale(.3)}}
+@media(prefers-reduced-motion:reduce){.tick{animation:none}}
+/* รองรับหลายอุปกรณ์และระบบปฏิบัติการ */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light}
+body{min-height:100vh;min-height:100dvh;overflow-wrap:break-word;-webkit-tap-highlight-color:transparent;
+ padding-left:max(14px,env(safe-area-inset-left,0px))!important;padding-right:max(14px,env(safe-area-inset-right,0px))!important;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+img,svg{max-width:100%}
+.wrap,.card,.opts,label.f{min-width:0}
+input,select,textarea{font-size:16px!important;max-width:100%}  /* กัน iOS ซูมอัตโนมัติ */
+input[type=text],input[type=number],select{min-height:46px}
+button,.btn,.opt{touch-action:manipulation;min-height:46px}
+.opt{-webkit-user-select:none;user-select:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:#fff}}
+.card{-webkit-backdrop-filter:blur(14px)}
+.ov{overflow:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+@media (max-width:360px){body{font-size:15px}h1{font-size:22px!important}.card{padding:13px!important}.pn div{grid-template-columns:1fr!important;gap:2px!important}.row,.row2{grid-template-columns:1fr!important}}
+@media (min-width:700px){.wrap{max-width:620px!important}.card{padding:22px!important}.opts{display:grid;grid-template-columns:1fr 1fr}.pn div{grid-template-columns:140px 1fr!important}#map{height:360px}}
+@media (min-width:1100px){.wrap{max-width:720px!important}}
+@media (orientation:landscape) and (max-height:500px){#map{height:200px}.head{padding:10px 14px!important}}
+.btn:disabled{opacity:.55;cursor:default}
+[data-adult]{display:flex;flex-direction:column;gap:10px}[data-adult][hidden]{display:none}
+</style></head><body style="padding-top:10px">
+<div id="warn" role="status" hidden style="max-width:720px;margin:10px auto;background:#fff4e0;color:#7a4a00;border-radius:12px;padding:10px 12px;font-size:14px;text-align:center">ระบบบันทึกข้อมูลยังไม่เปิดใช้ ดูผลคัดกรองได้ แต่คำตอบจะไม่ถูกบันทึก</div>
+<div class="wrap"><div class="head"><img alt="กรมควบคุมโรค" src="/ddc-seal.png"><h1>คัดกรองเชิงรุก ฝุ่น PM2.5</h1><p style="font-size:14px">สำนักงานป้องกันควบคุมโรคที่ 7 ขอนแก่น</p></div><div id="v"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const D=[["กาฬสินธุ์", "กมลาไสย"], ["กาฬสินธุ์", "กุฉินารายณ์"], ["กาฬสินธุ์", "คำม่วง"], ["กาฬสินธุ์", "ฆ้องชัย"], ["กาฬสินธุ์", "ดอนจาน"], ["กาฬสินธุ์", "ท่าคันโท"], ["กาฬสินธุ์", "นาคู"], ["กาฬสินธุ์", "นามน"], ["กาฬสินธุ์", "ยางตลาด"], ["กาฬสินธุ์", "ร่องคำ"], ["กาฬสินธุ์", "สมเด็จ"], ["กาฬสินธุ์", "สหัสขันธ์"], ["กาฬสินธุ์", "สามชัย"], ["กาฬสินธุ์", "หนองกุงศรี"], ["กาฬสินธุ์", "ห้วยผึ้ง"], ["กาฬสินธุ์", "ห้วยเม็ก"], ["กาฬสินธุ์", "เขาวง"], ["กาฬสินธุ์", "เมืองกาฬสินธุ์"], ["ขอนแก่น", "กระนวน"], ["ขอนแก่น", "ชนบท"], ["ขอนแก่น", "ชุมแพ"], ["ขอนแก่น", "ซำสูง"], ["ขอนแก่น", "น้ำพอง"], ["ขอนแก่น", "บ้านฝาง"], ["ขอนแก่น", "บ้านแฮด"], ["ขอนแก่น", "บ้านไผ่"], ["ขอนแก่น", "พระยืน"], ["ขอนแก่น", "พล"], ["ขอนแก่น", "ภูผาม่าน"], ["ขอนแก่น", "ภูเวียง"], ["ขอนแก่น", "มัญจาคีรี"], ["ขอนแก่น", "สีชมพู"], ["ขอนแก่น", "หนองนาคำ"], ["ขอนแก่น", "หนองสองห้อง"], ["ขอนแก่น", "หนองเรือ"], ["ขอนแก่น", "อุบลรัตน์"], ["ขอนแก่น", "เขาสวนกวาง"], ["ขอนแก่น", "เปือยน้อย"], ["ขอนแก่น", "เมืองขอนแก่น"], ["ขอนแก่น", "เวียงเก่า"], ["ขอนแก่น", "แวงน้อย"], ["ขอนแก่น", "แวงใหญ่"], ["ขอนแก่น", "โคกโพธิ์ไชย"], ["ขอนแก่น", "โนนศิลา"], ["มหาสารคาม", "กันทรวิชัย"], ["มหาสารคาม", "กุดรัง"], ["มหาสารคาม", "ชื่นชม"], ["มหาสารคาม", "นาดูน"], ["มหาสารคาม", "นาเชือก"], ["มหาสารคาม", "บรบือ"], ["มหาสารคาม", "พยัคฆภูมิพิสัย"], ["มหาสารคาม", "ยางสีสุราช"], ["มหาสารคาม", "วาปีปทุม"], ["มหาสารคาม", "เชียงยืน"], ["มหาสารคาม", "เมืองมหาสารคาม"], ["มหาสารคาม", "แกดำ"], ["มหาสารคาม", "โกสุมพิสัย"], ["ร้อยเอ็ด", "จตุรพักตรพิมาน"], ["ร้อยเอ็ด", "จังหาร"], ["ร้อยเอ็ด", "ทุ่งเขาหลวง"], ["ร้อยเอ็ด", "ธวัชบุรี"], ["ร้อยเอ็ด", "ปทุมรัตต์"], ["ร้อยเอ็ด", "พนมไพร"], ["ร้อยเอ็ด", "ศรีสมเด็จ"], ["ร้อยเอ็ด", "สุวรรณภูมิ"], ["ร้อยเอ็ด", "หนองพอก"], ["ร้อยเอ็ด", "หนองฮี"], ["ร้อยเอ็ด", "อาจสามารถ"], ["ร้อยเอ็ด", "เกษตรวิสัย"], ["ร้อยเอ็ด", "เชียงขวัญ"], ["ร้อยเอ็ด", "เมยวดี"], ["ร้อยเอ็ด", "เมืองร้อยเอ็ด"], ["ร้อยเอ็ด", "เมืองสรวง"], ["ร้อยเอ็ด", "เสลภูมิ"], ["ร้อยเอ็ด", "โพธิ์ชัย"], ["ร้อยเอ็ด", "โพนทราย"], ["ร้อยเอ็ด", "โพนทอง"]];
+const L_=s=>s.split("|");
+const OTHER="อื่นๆ";
+let A={phase:"form"},step=0,map,PM=null,PMAT="",READY=null,pmT;
+const q=new URLSearchParams(location.hash.slice(1));
+if(q.get("lat")&&q.get("lng")){A.lat=(+q.get("lat")).toFixed(5);A.lng=(+q.get("lng")).toFixed(5);if(q.get("pm")){PM=+q.get("pm");PMAT=A.lat+","+A.lng}history.replaceState(null,"",location.pathname)}
+const v=document.getElementById("v");
+const staff=()=>A.role==="staff",stu=()=>staff()&&A.target==="นักเรียน";
+const radio=(k,t,o,re)=>`<h3>${t}</h3><div class="opts">${L_(o).map(x=>`<label class="opt"><input type="radio" name="${k}" value="${x}" ${A[k]===x?"checked":""} ${re?'data-re="1"':""}>${x}</label>`).join("")}</div>`;
+const multi=(k,t,o)=>`<h3>${t} <span class="note">(ตอบได้หลายข้อ)</span></h3><div class="opts">${L_(o).map(x=>`<label class="opt"><input type="checkbox" name="${k}" value="${x}" ${(A[k]||[]).includes(x)?"checked":""}>${x}</label>`).join("")}</div>`;
+const text=(k,t,type="text")=>`<label class="f">${t}<input type="${type}" ${type==="number"?'min="0" max="120" inputmode="numeric"':""} data-k="${k}" value="${A[k]??""}"></label>`;
+const spec=(k,t="ระบุ (ถ้าเลือกอื่นๆ)")=>text(k+"_ot",t);
+const card=h=>`<section class="card">${h}</section>`;
+const yesList=(k,t,o)=>radio(k,t,"ไม่มี|มี",true)+(A[k]==="มี"?multi(k+"_l","ระบุ",o)+spec(k):"");
+
+const SYM=[["resp","อาการระบบทางเดินหายใจ","หอบเหนื่อยมากกว่าปกติ|ไอ/ไอแห้ง ๆ และมีอาการมากผิดปกติ|ไอมีเสมหะมากกว่าปกติ|แน่นหน้าอก|เหนื่อยง่าย|หายใจมีเสียงหวีด|หายใจลำบาก|คัดจมูก|แสบจมูก|มีน้ำมูก|เสมหะเปลี่ยนสี|แสบคอ|เสียงแหบ|เลือดกำเดาไหล|อื่นๆ"],
+["heart","อาการระบบหัวใจและหลอดเลือด","เจ็บเค้นอกรุนแรงขณะพักหรือเฉียบพลัน|เหนื่อยมากกว่าปกติขณะออกแรง|ใจสั่น/ใจเต้นเร็ว|นอนราบไม่ได้ (ต้องนอนหัวสูง)|วิงเวียนหน้ามืด|เหงื่อออก|เท้าบวม|อื่นๆ"],
+["eye","อาการทางตา","ตาแดง|แสบตา|เคืองตา|น้ำตาไหลมาก|คันตา|มีสารคัดหลั่ง/มีขี้ตา|มองภาพไม่ชัด|อื่นๆ"],
+["skin","อาการทางผิวหนัง","มีผื่นแดง|คันตามร่างกาย|มีตุ่มแดง|มีตุ่มน้ำ|ผิวหนังเป็นขุย/ลอก|ผื่นบวมนูนแดง (อาจเป็นลมพิษ)|อื่นๆ"]];
+const BEH=L_("เช็กค่าฝุ่น PM2.5 ก่อนออกจากที่พัก|ลดเวลาทำกิจกรรมนอกที่พัก|งดออกกำลังกายกลางแจ้ง|ปิดประตูหน้าต่างให้มิดชิด|งดจุดธูป เทียน เทียนหอม ยากันยุงในที่พัก|งดเผาขยะ เผาป่า หรือเศษวัสดุการเกษตร|สวมหน้ากากผ้า/หน้ากากอนามัยก่อนออกจากที่พัก|สวมหน้ากาก N95 ก่อนออกจากที่พัก");
+const child=()=>A.age!==undefined&&A.age!==""&&+A.age<=5,baby=()=>child()&&+A.age<2;
+const adult=h=>`<div data-adult ${child()?"hidden":""}>${h}</div>`;
+const skipB=i=>baby()&&i>=6;   // เด็กต่ำกว่า 2 ปี ไม่ถามเรื่องหน้ากาก
+const hasSym=()=>SYM.some(s=>A[s[0]]==="มี");
+
+const STEPS=[
+ {t:"ประกาศความเป็นส่วนตัว",h(){return card(`<p class="note">ประกาศความเป็นส่วนตัว</p><h2>ก่อนให้ข้อมูลคัดกรองเชิงรุก โปรดอ่าน</h2><dl class="pn"><div><dt>ผู้ดูแลข้อมูล</dt><dd>สำนักงานป้องกันควบคุมโรคที่ 7 ขอนแก่น กรมควบคุมโรค</dd></div><div><dt>ข้อมูลที่เก็บ</dt><dd>อายุ เพศ อาชีพ ที่พักอาศัย ข้อมูลสุขภาพ อาการ พฤติกรรมป้องกันฝุ่น และพื้นที่หรือตำแหน่งที่ปักหมุด รวมถึงหมุดที่ใช้เช็กฝุ่นก่อนหน้านี้ (กรณีเจ้าหน้าที่เก็บ อาจมีบ้านเลขที่ รวมถึงชื่อและตำแหน่งของผู้เก็บ)</dd></div><div><dt>ไม่เก็บ</dt><dd>ชื่อ-สกุลผู้ตอบ เลขบัตรประชาชน เบอร์โทรศัพท์ และรูปถ่าย</dd></div><div><dt>วัตถุประสงค์</dt><dd>ประเมินความเสี่ยง เฝ้าระวังสุขภาพจากฝุ่น PM2.5 และศึกษาวิจัย</dd></div><div><dt>การเปิดเผย</dt><dd>เก็บเป็นความลับ เผยแพร่เฉพาะภาพรวมรายพื้นที่ ข้อมูลจัดเก็บใน Google Sheet ซึ่งเซิร์ฟเวอร์อาจอยู่ต่างประเทศ</dd></div><div><dt>ระยะเวลาเก็บ</dt><dd>1 ปี นับจากวันที่บันทึก จากนั้นลบข้อมูล</dd></div><div><dt>สิทธิของคุณ</dt><dd>ไม่ยอมรับได้ (กดย้อนกลับ) โดยไม่เสียสิทธิรับบริการ ขอถอนความยินยอมหรือลบข้อมูลได้โดยแจ้งเลขที่แบบคัดกรอง</dd></div><div><dt>ติดต่อ</dt><dd>181/37 ซอยราชประชา ถนนศรีจันทร์ ต.ในเมือง อ.เมือง จ.ขอนแก่น 40000 โทร <a href="tel:043222818">043-222818-9</a></dd></div></dl><p style="font-size:14px"><b>เมื่อกด “ยอมรับ” หมายถึงคุณยินยอมให้เก็บและใช้ข้อมูลสุขภาพตามประกาศนี้</b></p>`)},ok(){}},
+ {t:"เริ่มคัดกรอง",h(){let h=`<h2>คุณคือใคร</h2><button class="btn ${staff()?"p":""}" data-role="staff">เจ้าหน้าที่ / อสม. / ครู<small style="${staff()?"color:#fff":""}">เก็บข้อมูลให้ผู้อื่น</small></button><button class="btn ${A.role==="self"?"p":""}" data-role="self">ประชาชนทั่วไป<small style="${A.role==="self"?"color:#fff":""}">คัดกรองตัวเอง</small></button>`;
+  if(staff())h+=text("cname","ชื่อ-สกุล ผู้เก็บข้อมูล")+text("cpos","ตำแหน่ง")+radio("target","กำลังคัดกรองใคร","ประชาชนในชุมชน|นักเรียน",true);
+  return card(h)+(stu()?card(`<label class="opt"><input type="checkbox" data-c="par" ${A.par?"checked":""}>ผู้ปกครองรับทราบแล้ว (อายุไม่เกิน 10 ปี ผู้ปกครองต้องยินยอม)</label>`):"")},
+  ok(){if(!A.role)return"เลือกว่าคุณคือใคร";if(staff()&&(!A.cname||!A.cpos||!A.target))return"กรอกชื่อ ตำแหน่ง และกลุ่มที่คัดกรอง";if(stu()&&!A.par)return"ต้องยืนยันเรื่องผู้ปกครอง"}},
+ {t:"ตำแหน่ง",h(){const pv=[...new Set(D.map(d=>d[0]))],am=D.filter(d=>d[0]===A.pv).map(d=>d[1]);
+  const sel=(k,t,o)=>`<label class="f">${t}<select data-k="${k}" data-re="1"><option value="">เลือก</option>${o.map(x=>`<option ${A[k]===x?"selected":""}>${x}</option>`).join("")}</select></label>`;
+  return card(`<h2>${stu()?"ปักหมุดที่โรงเรียน":staff()?"บ้านของผู้ตอบ":"ปักหมุดที่คุณอยู่"}</h2>${staff()&&!stu()?text("house","บ้านเลขที่ (หรือปักหมุดแทนได้)"):""}<button class="btn" id="gps">📍 ใช้ตำแหน่งปัจจุบัน</button><div id="map"></div><p class="note" id="pin">${A.lat?`หมุด: ${A.lat}, ${A.lng}`:"แตะแผนที่เพื่อปักหมุด ลากแก้ได้"}</p><div id="pm">${pmBox()}</div>`)+card(`${stu()?"":text("moo","หมู่ที่","number")}${sel("pv","จังหวัด",pv)}${sel("am","อำเภอ",am)}${text("tb","ตำบล")}`)},
+  ok(){if(!A.lat&&!(staff()&&A.house))return staff()&&!stu()?"ใส่บ้านเลขที่หรือปักหมุด":"ปักหมุดก่อน";if(!A.pv||!A.am||!A.tb)return"เลือกจังหวัด อำเภอ และกรอกตำบล"}},
+ {t:"ข้อมูลทั่วไป",h(){let h=text("age","อายุ (ปี)","number")+radio("sex","เพศ","ชาย|หญิง|เพศทางเลือก (LGBTQ+)");
+  if(!stu())h+=adult(radio("job","อาชีพหลัก","รับราชการ/รัฐวิสาหกิจ|พนักงานบริษัท/เอกชน|นักเรียน/นักศึกษา|เกษตรกร|รับจ้างทั่วไป|ค้าขาย/ธุรกิจส่วนตัว|ว่างงาน/ไม่มีงานแน่นอน|อื่นๆ")+spec("job"));
+  h+=multi("wall","ฝาบ้านหรือผนังห้องส่วนใหญ่","ไม้|ปูน|ปูนและมีกระจกบานเกล็ด|ครึ่งปูนครึ่งไม้|อื่นๆ")+spec("wall")+radio("vent","การระบายอากาศของห้องพัก","ห้องแอร์ หรือมีเครื่องฟอกอากาศ|ห้องโล่ง เปิดหน้าต่าง ใช้พัดลม|อื่นๆ")+spec("vent")+text("years","อาศัยในพื้นที่นี้มากี่ปี","number");
+  if(!stu())h+=adult(radio("same","ที่ทำงาน/เรียน อยู่อำเภอเดียวกับที่พักไหม","ใช่|ไม่ใช่",true)+(A.same==="ไม่ใช่"?text("o_am","อำเภอ")+text("o_pv","จังหวัด"):"")+radio("work","ลักษณะการทำงาน","ในอาคาร/ห้องมีเครื่องปรับอากาศ|ในอาคาร ไม่มีเครื่องปรับอากาศ|กลางแจ้ง|ทั้งในอาคารและกลางแจ้ง|อื่นๆ",true)+(A.work==="กลางแจ้ง"?text("hours","ชั่วโมงต่อวัน","number"):"")+spec("work"));
+  return card(h)},ok(){if(A.age===undefined||A.age===""||!A.sex)return"กรอกอายุและเพศ";if(child())["job","job_ot","same","o_am","o_pv","work","hours","work_ot","smoke"].forEach(k=>delete A[k]);if(child()){if(A.dis_l)A.dis_l=A.dis_l.filter(x=>!/ปอดอุดกั้น|ความดัน|หัวใจขาดเลือด/.test(x));if(A.vul)A.vul=A.vul.filter(x=>x!=="หญิงมีครรภ์")}if(baby()){delete A.b6;delete A.b7}}},
+ {t:"สุขภาพและแหล่งฝุ่น",h(){return card(yesList("dis","โรคประจำตัวที่แพทย์วินิจฉัย",child()?"หอบหืด|เบาหวาน|ภูมิแพ้ผิวหนัง|ภูมิแพ้ทางเดินหายใจ|อื่นๆ":"หอบหืด|ปอดอุดกั้นเรื้อรัง|ความดันโลหิตสูง|เบาหวาน|หัวใจขาดเลือด|ภูมิแพ้ผิวหนัง|ภูมิแพ้ทางเดินหายใจ|อื่นๆ")+multi("vul","กลุ่มเปราะบาง (เพิ่มเพื่อประเมินความเสี่ยง)",child()?"ผู้ป่วยติดเตียง":"หญิงมีครรภ์|ผู้ป่วยติดเตียง")+(child()?"":radio("smoke","ปัจจุบันสูบบุหรี่ไหม","ไม่สูบ|สูบ|เคยสูบแต่เลิกแล้ว"))+radio("hsmoke","สมาชิกในบ้านสูบบุหรี่ไหม","ไม่สูบ|สูบ|เคยสูบแต่เลิกแล้ว"))+card(yesList("src","7 วันที่ผ่านมา มีแหล่งกำเนิดฝุ่นในรัศมี 5 กม. จากบ้านหรือที่ทำงานไหม","หุงต้มด้วยถ่าน|เผาใบไม้/ขยะ|เผาป่า|เผาถ่าน|ก่อสร้าง|โรงงาน|เผาผลผลิตเกษตร (อ้อย ตอซัง ข้าวโพด)|จุดธูป/ศาลเจ้า|อื่นๆ"))},
+  ok(){if(!A.dis||(!child()&&!A.smoke)||!A.hsmoke||!A.src)return"ตอบให้ครบ"}},
+ {t:"อาการใน 7 วัน",h(){let h=SYM.map(s=>card(yesList(s[0],s[1],s[2]))).join("");
+  if(hasSym())h+=card(radio("treat","การรักษาอาการข้างต้น","ไม่ได้รักษา|รักษา",true)+(A.treat==="รักษา"?multi("treat_l","รักษาอย่างไร","ซื้อยากินเอง|ไปหน่วยบริการสุขภาพ"):""));return h},
+  ok(){if(SYM.some(s=>!A[s[0]]))return"ตอบ มี/ไม่มี ให้ครบ 4 กลุ่ม";if(SYM.some(s=>A[s[0]]==="มี"&&!(A[s[0]+"_l"]||[]).length))return"เลือกอาการในกลุ่มที่ตอบว่ามี";if(hasSym()&&!A.treat)return"ตอบเรื่องการรักษา"}},
+ {t:"การป้องกันฝุ่น",h(){return card((child()?`<p class="note">ผู้ปกครองหรือผู้ดูแลตอบเรื่องการป้องกันฝุ่นให้เด็ก</p>`:"")+BEH.map((b,i)=>skipB(i)?"":radio("b"+i,`${i+1}. ${b}`,"เป็นประจำ|บางครั้ง|ไม่เคย")).join(""))},ok(){if(BEH.some((_,i)=>!skipB(i)&&!A["b"+i]))return"ตอบให้ครบทุกข้อ"}}
+];
+function pmBox(){const p=PM;if(p===null)return`<p class="note">ยังไม่มีค่าฝุ่นของตำแหน่งนี้</p>`;const[c,n]=p>75?["#c62828","มีผลกระทบต่อสุขภาพ"]:p>37.5?["#e8710a","เริ่มมีผลกระทบ"]:p>25?["#b58b00","ปานกลาง"]:p>15?["#128a2f","ดี"]:["#0086c3","ดีมาก"];return`<div class="pm" style="background:${c}">PM2.5 ที่ตำแหน่งนี้ ${p} µg/m³ · ${n}<br><small>ค่าประมาณรายชั่วโมงจากดาวเทียม GISTDA</small></div>`}
+function showPm(){const e=document.getElementById("pm");if(e)e.innerHTML=pmBox()}
+function loadPm(){const k=A.lat+","+A.lng;if(!A.lat||k===PMAT)return;PM=null;PMAT=k;showPm();clearTimeout(pmT);pmT=setTimeout(async()=>{try{const r=await fetch("/api/pm25/near",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lat:+A.lat,lng:+A.lng}),cache:"no-store"});const j=await r.json();if(PMAT===k&&j.ok&&!j.empty){PM=j.pm25;showPm()}else if(!j.ok&&PMAT===k)PMAT=""}catch(e){PMAT=""}},600)}
+function level(){const s=k=>A[k]==="มี"?(A[k+"_l"]||[]):[];
+ const danger=[...s("heart").filter(x=>/เจ็บเค้น|นอนราบ/.test(x)),...s("resp").filter(x=>/หายใจลำบาก|หอบเหนื่อย|เสียงหวีด/.test(x))];
+ const vul=+A.age<15||+A.age>=60||A.dis==="มี"||(A.vul||[]).length>0;
+ if(danger.length)return["r",danger,vul];if(hasSym()||(vul&&PM!==null&&PM>37.5))return["y",[],vul];return["g",[],vul]}
+function result(){const[l,d,vul]=level();
+ const M={r:["#c62828","ระดับแดง · ควรพบแพทย์ทันที",["หยุดกิจกรรมที่ใช้แรง อยู่ในห้องที่ปิดมิดชิดระหว่างเตรียมเดินทาง","เจ็บอกรุนแรง หายใจลำบาก หรือหมดแรง โทร 1669"],["ไปโรงพยาบาลทันที ไม่ต้องรอดูอาการ"],["เตรียมยาที่ใช้ประจำ ประวัติโรค และผู้ดูแลไปด้วย"]],
+ y:["#b58b00","ระดับเหลือง · เฝ้าระวังใกล้ชิด",["ลดหรืองดกิจกรรมกลางแจ้ง","สวมหน้ากากกันฝุ่น เช่น N95 เมื่อออกนอกอาคาร","ปิดประตูหน้าต่าง ใช้ห้องปลอดฝุ่นถ้ามี"],["อาการไม่ดีขึ้นหรือเป็นมากขึ้น ให้ไป รพ.สต. หรือโรงพยาบาล"],["เตรียมยาประจำตัวและหน้ากากให้พร้อม คัดกรองซ้ำพรุ่งนี้"]],
+ g:["#128a2f","ระดับเขียว · ยังไม่พบสัญญาณเตือน",["เช็กค่าฝุ่นก่อนออกจากบ้าน","ป้องกันตัวตามระดับค่าฝุ่น งดการเผา"],["หากเริ่มมีอาการ ปรึกษา รพ.สต. หรือโรงพยาบาลใกล้บ้าน"],["มีหน้ากากกันฝุ่นสำรองไว้"]]}[l];
+ if(child()){const m=baby()?"เด็กอายุต่ำกว่า 2 ปี ห้ามสวมหน้ากาก ให้อยู่ในอาคารที่ปิดมิดชิด":"หากต้องออกนอกอาคาร ใช้หน้ากากขนาดพอดีกับเด็ก และมีผู้ใหญ่ดูแล";
+  M[2]=M[2].filter(x=>!x.includes("หน้ากาก")).concat(m);M[4]=M[4].map(x=>x.replace(/ และหน้ากากให้พร้อม|และหน้ากากให้พร้อม/,"ให้พร้อม")).filter(x=>!(baby()&&x.includes("หน้ากาก")));if(!M[4].length)M[4]=["เตรียมห้องปลอดฝุ่นสำหรับเด็ก"]}
+ const li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+ v.innerHTML=`<div class="wrap"><div class="res" style="background:${M[0]}"><b>${M[1]}</b>${d.length?"อาการเตือน: "+d.join(", "):""}${vul?"<br>อยู่ในกลุ่มเปราะบาง":""}</div>${pmBox()}${card(`<h2>การปฏิบัติตัว</h2>${li(M[2])}<h2>การเข้ารับบริการสุขภาพ</h2>${li(M[3])}<h2>การเตรียมความพร้อม</h2>${li(M[4])}${stu()?"<p><b>ครู: แจ้งผู้ปกครองถึงผลคัดกรอง</b></p>":""}${l==="r"?'<a class="btn p" style="background:#c62828;border-color:#c62828" href="tel:1669">โทร 1669</a>':""}<p class="note">เกณฑ์ระดับสีเป็นร่างเพื่อทดลอง ยังไม่ผ่านแพทย์หรือผู้เชี่ยวชาญ และไม่ใช่การวินิจฉัยโรค</p>`)}<button class="btn p" id="save" ${READY===false?"disabled":""}>${READY===false?"ยังบันทึกไม่ได้ (ระบบยังไม่เปิดใช้)":"บันทึกผลคัดกรอง"}</button><button class="btn" id="back">ย้อนกลับแก้คำตอบ</button></div>`;
+ v.querySelector("#back").onclick=()=>{step--;draw()};v.querySelector("#save").onclick=ask;scrollTo(0,0)}
+function modal(h){const o=document.createElement("div");o.className="ov";o.innerHTML=`<div class="card" role="dialog" aria-modal="true">${h}</div>`;document.body.appendChild(o);return o}
+function ask(){const o=modal(`<h2>ยืนยันการบันทึก?</h2><p>ตรวจคำตอบแล้ว ต้องการบันทึกผลคัดกรองนี้</p><button class="btn p" id="y">ยืนยัน</button><button class="btn" id="n">ยกเลิก</button>`);
+ o.querySelector("#n").onclick=()=>o.remove();const yes=o.querySelector("#y");yes.onclick=async()=>{yes.disabled=true;yes.textContent="กำลังบันทึก…";
+  const data={...A,pm25:PM===null?"":PM,level:{r:"แดง",y:"เหลือง",g:"เขียว"}[level()[0]]};delete data.phase;let j;
+  try{const r=await fetch("/api/screening",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data})});j=await r.json()}catch(e){j={ok:false}}
+  o.remove();
+  if(!j.ok){const f=modal(`<h2>ยังไม่ได้บันทึก</h2><p>${j.error==="not_configured"?"ระบบบันทึกข้อมูลยังไม่เปิดใช้":"ส่งข้อมูลไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง"}</p><button class="btn p" id="c">ปิด</button>`);f.querySelector("#c").onclick=()=>f.remove();return}
+  const sb=v.querySelector("#save");sb.disabled=true;sb.textContent="บันทึกแล้ว";v.querySelector("#back").hidden=true;
+  const d=modal(`<div class="tick">✓</div><h2>บันทึกข้อมูลแล้ว</h2><p>คัดกรองได้ทุกวัน เพื่อเฝ้าระวังสุขภาพอย่างต่อเนื่อง</p><p class="note">เลขที่ ${String(j.no).replace(/[^A-Z0-9-]/g,"")} · ${new Date().toLocaleDateString("th-TH")}</p><button class="btn p" id="new">${staff()?"คัดกรองคนต่อไป":"กลับหน้าแรก"}</button>`);
+  d.querySelector("#new").onclick=()=>{d.remove();if(!staff()){location.href="/near";return}A={phase:"form",role:"staff",cname:A.cname,cpos:A.cpos,target:A.target};PM=null;PMAT="";step=0;draw()}}}
+function initMap(){if(!window.L){document.getElementById("map").innerHTML='<p style="padding:14px">โหลดแผนที่ไม่ได้ ใช้ปุ่มตำแหน่งปัจจุบันแทน</p>';return}
+ map=L.map("map").setView(A.lat?[A.lat,A.lng]:[16.43,102.83],A.lat?15:8);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map);
+ if(A.lat)mark(A.lat,A.lng);map.on("click",e=>mark(e.latlng.lat,e.latlng.lng))}
+let mk;function mark(a,b){A.lat=(+a).toFixed(5);A.lng=(+b).toFixed(5);document.getElementById("pin").textContent=`หมุด: ${A.lat}, ${A.lng}`;loadPm();if(!map)return;if(mk)mk.remove();mk=L.marker([a,b],{draggable:true,icon:L.divIcon({html:"<div style='font-size:32px;line-height:32px'>📍</div>",className:"",iconSize:[32,32],iconAnchor:[16,30]})}).addTo(map);mk.on("dragend",()=>{const p=mk.getLatLng();mark(p.lat,p.lng)})}
+function locate(){const say=t=>{const p=document.getElementById("pin");if(p)p.textContent=t};if(!navigator.geolocation)return say("เครื่องนี้ใช้ตำแหน่งไม่ได้ ให้แตะแผนที่แทน");say("กำลังค้นหาตำแหน่งจากโทรศัพท์…");navigator.geolocation.getCurrentPosition(g=>{if(!document.getElementById("pin"))return;mark(g.coords.latitude,g.coords.longitude);map&&map.setView([A.lat,A.lng],15)},()=>say("ค้นหาตำแหน่งไม่ได้ เปิด GPS และอนุญาตตำแหน่ง แล้วกดปุ่มอีกครั้ง หรือแตะแผนที่"),{enableHighAccuracy:true,timeout:15000,maximumAge:0})}
+function bindGps(){v.querySelector("#gps").onclick=locate}
+function draw(keep){const y=scrollY;if(map){map.remove();map=null;mk=null}if(A.phase!=="form"){location.href="/near";return}if(step>=STEPS.length)return result();const s=STEPS[step];
+ v.innerHTML=`<div class="wrap"><div class="bars">${STEPS.map((_,i)=>`<i class="${i<=step?"on":""}"></i>`).join("")}</div><p class="note">ขั้นที่ ${step+1}/${STEPS.length} · ${s.t}</p>${s.h()}<p class="err" id="err" role="alert"></p><div class="row"><button class="btn" id="prev">ย้อนกลับ</button><button class="btn p" id="next" style="width:100%">${step===0?"ยอมรับ":step===STEPS.length-1?"ดูผลประเมิน":"ถัดไป"}</button></div></div>`;
+ v.querySelector("#next").onclick=()=>{const e=s.ok();if(e){v.querySelector("#err").textContent=e;return}if(step===0)A.ok=true;step++;draw()};
+ const p=v.querySelector("#prev");if(p)p.onclick=()=>{if(step)step--;else A.phase="pm";draw()};
+ v.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{A.role=b.dataset.role;draw(true)});
+ if(step===2){initMap();bindGps()}
+ scrollTo(0,keep?y:0)}
+v.addEventListener("input",e=>{const t=e.target;if(t.dataset.k&&t.tagName==="INPUT"){A[t.dataset.k]=t.value;if(t.dataset.k==="age")v.querySelectorAll("[data-adult]").forEach(e=>e.hidden=child())}});
+v.addEventListener("change",e=>{const t=e.target;if(t.dataset.c)A[t.dataset.c]=t.checked;else if(t.dataset.k){A[t.dataset.k]=t.value;if(t.dataset.k==="pv")A.am=""}else if(t.type==="radio")A[t.name]=t.value;else if(t.type==="checkbox")A[t.name]=[...v.querySelectorAll(`input[name="${t.name}"]:checked`)].map(x=>x.value);if(t.dataset.re)draw(true)});
+draw();
+fetch("/api/screening/status",{cache:"no-store"}).then(r=>r.json()).then(j=>{READY=!!j.ready;document.getElementById("warn").hidden=READY}).catch(()=>{});
+</script></body></html>
