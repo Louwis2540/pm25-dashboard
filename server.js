@@ -127,6 +127,38 @@ app.use(express.static(__dirname));
 app.get('/near', (req, res) => res.sendFile(path.join(__dirname, 'near.html')));   // เช็คฝุ่นตามพิกัด (เปิดจาก Rich menu LINE)
 app.get('/assess', (req, res) => res.sendFile(path.join(__dirname, 'assess.html')));   // ประเมินความเสี่ยงจากฝุ่น (คำตอบสุขภาพประมวลผลบนเครื่องผู้ใช้ ไม่ส่งมา server)
 
+/* ── คัดกรองเชิงรุก PM2.5 — ส่งต่อคำตอบไป Apps Script (Google Sheet)
+   ตั้ง SCREENING_SHEET_URL และ SCREENING_TOKEN ใน environment เท่านั้น ห้ามใส่ในไฟล์ · ไม่ log คำตอบ ── */
+app.get('/screening', (req, res) => res.sendFile(path.join(__dirname, 'screening.html')));
+const screeningReady = () => Boolean(process.env.SCREENING_SHEET_URL && process.env.SCREENING_TOKEN);
+app.get('/api/screening/status', (req, res) => res.set('Cache-Control', 'no-store').json({ ready: screeningReady() }));
+const _screenHits = new Map();   // จำกัด 60 ครั้ง / 10 นาที ต่อเครื่อง (คีย์เป็น hash ไม่เก็บ IP จริง)
+const NEAR_SALT_SCREEN = require('crypto').randomBytes(16).toString('hex');
+app.post('/api/screening', express.json({ limit: '20kb' }), async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!screeningReady()) return res.status(503).json({ ok: false, error: 'not_configured' });
+  const data = req.body?.data;
+  if (!data || data.ok !== true || !['staff', 'self'].includes(data.role)) return res.status(400).json({ ok: false, error: 'bad_request' });
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
+  const key = require('crypto').createHash('sha256').update(NEAR_SALT_SCREEN + ip).digest('hex').slice(0, 16);
+  const now = Date.now(), hits = (_screenHits.get(key) || []).filter(t => now - t < 600000);
+  if (hits.length >= 60) return res.status(429).json({ ok: false, error: 'too_many' });
+  if (_screenHits.size > 5000) _screenHits.clear();
+  _screenHits.set(key, hits.concat(now));
+  try {
+    const r = await fetch(process.env.SCREENING_SHEET_URL, {
+      method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: process.env.SCREENING_TOKEN, data }), signal: AbortSignal.timeout(25000),
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'rejected');
+    res.json({ ok: true, no: j.no });
+  } catch (e) {
+    console.warn('screening:', e.name);
+    res.status(502).json({ ok: false, error: 'save_failed' });
+  }
+});
+
 /* ══════════════════════════════════════════
    PUBLIC API
 ══════════════════════════════════════════ */
