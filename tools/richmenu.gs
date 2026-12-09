@@ -1,19 +1,24 @@
 /**
- * ตั้ง Rich Menu ของ LINE OA "แจ้งเตือน pm 2.5" ผ่าน Messaging API — กดรันครั้งเดียวจบ
+ * ตั้ง Rich Menu ของ LINE OA ใหม่ (แอปเปิดดูเอง ไม่มีแจ้งเตือน) ผ่าน Messaging API — รันครั้งเดียวจบ
  * ไม่ต้องลากช่อง/ใส่ลิงก์ใน LINE OA Manager
  *
- * วิธีใช้
- *   1. วางไฟล์นี้ในโปรเจกต์ Apps Script เดิม (pm.2.5) ที่ตั้ง LINE_ACCESS_TOKEN ไว้แล้ว
- *   2. เลือกฟังก์ชัน setupRichMenu แล้วกด "เรียกใช้"
- *   3. เปิดแชท OA ในมือถือ ปิด-เปิดแชทใหม่ จะเห็นเมนูใหม่
+ * วิธีใช้ (โปรเจกต์ Apps Script ใหม่ แยกจาก pm.2.5 — อย่าวางในโปรเจกต์เดิม ไม่งั้นเมนู OA เก่าจะถูกเปลี่ยน)
+ *   1. script.google.com → โปรเจกต์ใหม่ → วางไฟล์นี้
+ *   2. ตั้งค่าโปรเจกต์ → Script Properties → เพิ่ม RICHMENU_TOKEN = channel access token ของ OA ใหม่
+ *   3. เลือกฟังก์ชัน setupRichMenu แล้วกด "เรียกใช้"
  *
- * ใช้ secret_() จาก line_report.gs (อ่าน token จาก Script Properties — ไม่มี token ในไฟล์นี้)
+ * ไม่มี token ในไฟล์นี้ — อ่านจาก Script Properties
  */
 const RM_SITE = 'https://pm25-dashboard-ex8l.onrender.com';
 const RM_IMAGE = RM_SITE + '/img/richmenu-v2.jpg';   // 2500×1686
+function rmToken_() {
+  const v = PropertiesService.getScriptProperties().getProperty('RICHMENU_TOKEN');
+  if (!v) throw new Error('ยังไม่ได้ตั้ง RICHMENU_TOKEN ใน Script Properties');
+  return v;
+}
 
 function setupRichMenu() {
-  const tok = secret_('LINE_ACCESS_TOKEN');
+  const tok = rmToken_();
   const H = { Authorization: 'Bearer ' + tok };
   const area = (x, y, w, h, uri, label) =>
     ({ bounds: { x: x, y: y, width: w, height: h }, action: { type: 'uri', label: label, uri: uri } });
@@ -62,7 +67,7 @@ function setupRichMenu() {
 /** ดูเมนูที่มีอยู่ทั้งหมด (ไว้เช็กหรือลบของเก่า) */
 function listRichMenus() {
   const r = UrlFetchApp.fetch('https://api.line.me/v2/bot/richmenu/list', {
-    headers: { Authorization: 'Bearer ' + secret_('LINE_ACCESS_TOKEN') }
+    headers: { Authorization: 'Bearer ' + rmToken_() }
   });
   JSON.parse(r.getContentText()).richmenus.forEach(m => Logger.log(m.richMenuId + '  ' + m.name));
 }
