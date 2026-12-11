@@ -106,7 +106,7 @@ textarea{min-height:64px;resize:vertical}
   </div>
   <div id="map"></div>
   <div id="list"></div>
-  <div class="note">หมุดบนแผนที่มีเฉพาะหน่วยบริการที่มีพิกัดแล้ว (จากแผนที่เปิด OpenStreetMap อยู่ระหว่างตรวจสอบ) หน่วยที่ยังไม่มีพิกัดกดนำทางเพื่อค้นหาใน Google Maps · เมื่อกดใช้ตำแหน่งฉัน จะแสดงหน่วยบริการที่มีพิกัดในระยะ 5 กม. เรียงจากใกล้สุด ตามด้วยหน่วยในอำเภอเดียวกันที่ยังไม่มีพิกัด · ควรโทรสอบถามโรงพยาบาลก่อนเดินทางเพื่อยืนยันวัน เวลา และการนัดหมาย · ฉุกเฉินโทร 1669</div>
+  <div class="note">พิกัดหน่วยบริการอยู่ระหว่างตรวจสอบ บางแห่งเป็นตำแหน่งโดยประมาณ (ระยะทางเป็นค่าประมาณ และปุ่มนำทางจะค้นหาชื่อหน่วยใน Google Maps) · เมื่อกดใช้ตำแหน่งฉัน จะแสดงหน่วยบริการในระยะ 5 กม. เรียงจากใกล้สุด · ควรโทรสอบถามโรงพยาบาลก่อนเดินทางเพื่อยืนยันวัน เวลา และการนัดหมาย · ฉุกเฉินโทร 1669</div>
 </section>
 
 <!-- PREP -->
@@ -168,7 +168,7 @@ const H=[
 let unitsReady=false,myA=null,myP=null,shown=40,DIST=null,near=false,NEAR_N=0;const RKM=5;
 async function getJSON(f){for(const u of['/'+f,f]){try{const r=await fetch(u);if(r.ok)return await r.json()}catch(e){}}return null}
 getJSON('units-r7.json').then(u=>{if(!u)return;const byN=Object.fromEntries(H.map(h=>[h.n,h]));
-  u.forEach(x=>{const h=byN[x.n];if(h){h.a=x.a;return}H.push({t:x.t,p:x.p,a:x.a,n:x.n,c:0,d:null,lat:x.lat??null,lng:x.lng??null})});unitsReady=true;render()});
+  u.forEach(x=>{const h=byN[x.n];if(h){h.a=x.a;return}H.push({t:x.t,p:x.p,a:x.a,n:x.n,c:0,d:null,lat:x.lat??null,lng:x.lng??null,q:x.q||null})});unitsReady=true;render()});
 const $=id=>document.getElementById(id);
 function go(id,push){if(push!==false){const P={home:'/app',finder:null,prep:'/app/prep',protect:'/app/protect'};if(P[id])try{history.pushState(null,'',P[id])}catch(e){}}document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);if(id==='finder'){initMap();setTimeout(()=>{map.invalidateSize();fit()},60)}}
 /* finder */
@@ -203,8 +203,8 @@ function render(){
   const all=filtered(),a=all.slice(0,shown);
   const nb=near&&me;
   $('list').innerHTML=(nb&&!NEAR_N?`<div class="empty">ไม่พบหน่วยบริการที่มีพิกัดในระยะ ${RKM} กม.</div>`:'')+(a.length?a.map((h,i)=>(nb&&i===NEAR_N?`<div class="note" style="margin:4px 0 10px">หน่วยบริการใน อ.${myA} ที่ยังไม่มีพิกัด (ไม่ทราบระยะ)</div>`:'')+`<div class="res"><h3>${h.n}</h3><div class="meta">${h.t} · ${h.a?'อ.'+h.a+' ':''}จ.${h.p}</div>
-  ${h.d!=null?`<span class="badge ${h.c?'b-yes':'b-no'}">${h.c?'มีคลินิกโรคจากการทำงาน':'ไม่มีคลินิกโรคจากการทำงาน'}</span><span class="badge b-no">แพทย์อาชีวเวชศาสตร์ ${h.d} ท่าน</span>`:''}${h.km!=null?`<span class="badge b-dist">ห่าง ${h.km.toFixed(1)} กม.</span>`:''}
-  <div class="act">${h.lat!=null?`<a class="btn sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}">🧭 นำทาง</a>`:`<a class="btn sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.n+' '+(h.a?'อำเภอ'+h.a+' ':'')+'จังหวัด'+h.p)}">🧭 นำทาง</a> <span class="meta">ค้นหาใน Google Maps</span>`}</div></div>`).join(''):nb?'':`<div class="empty">${unitsReady?'ไม่พบรายการที่ตรงกับตัวกรอง':'กำลังโหลดรายชื่อหน่วยบริการ…'}</div>`);
+  ${h.d!=null?`<span class="badge ${h.c?'b-yes':'b-no'}">${h.c?'มีคลินิกโรคจากการทำงาน':'ไม่มีคลินิกโรคจากการทำงาน'}</span><span class="badge b-no">แพทย์อาชีวเวชศาสตร์ ${h.d} ท่าน</span>`:''}${h.km!=null?`<span class="badge b-dist">ห่าง${h.q?'ประมาณ':''} ${h.km.toFixed(1)} กม.</span>`:''}
+  <div class="act">${h.lat!=null&&!h.q?`<a class="btn sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}">🧭 นำทาง</a>`:`<a class="btn sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.n+' '+(h.a?'อำเภอ'+h.a+' ':'')+'จังหวัด'+h.p)}">🧭 นำทาง</a> <span class="meta">${h.q?'ตำแหน่งโดยประมาณ · ':''}ค้นหาใน Google Maps</span>`}</div></div>`).join(''):nb?'':`<div class="empty">${unitsReady?'ไม่พบรายการที่ตรงกับตัวกรอง':'กำลังโหลดรายชื่อหน่วยบริการ…'}</div>`);
   if(nb)$('list').insertAdjacentHTML('beforeend',`<button class="btn sec" style="width:100%;margin-top:6px" onclick="near=false;shown=40;$('locmsg').textContent='';render()">ดูหน่วยบริการทั้งหมด</button>`);
   if(all.length>a.length)$('list').insertAdjacentHTML('beforeend',`<button class="btn sec" style="width:100%" onclick="shown+=40;render()">แสดงเพิ่ม (เหลืออีก ${all.length-a.length} แห่ง)</button>`);
   if(layer){layer.clearLayers();a.filter(h=>h.lat!=null).forEach(h=>L.marker([h.lat,h.lng]).addTo(layer).bindPopup('<b>'+h.n+'</b><br>'+(h.t==='รพ.'?(h.c?'มีคลินิกโรคจากการทำงาน':'ไม่มีคลินิกโรคจากการทำงาน'):h.t)));if(me)L.circleMarker(me,{radius:8,color:'#2a6fdb',fillOpacity:.9}).addTo(layer).bindPopup('คุณอยู่ที่นี่');fit()}
