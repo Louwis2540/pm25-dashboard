@@ -61,11 +61,16 @@ textarea{min-height:64px;resize:vertical}
 .pmpill{flex:none;border-radius:14px;padding:6px 10px;font-weight:700;font-size:13px;text-align:center;min-width:92px;color:#fff;background:#9aa7b6}
 .out{background:#fff;border-radius:20px;padding:16px;box-shadow:0 8px 24px #0f2a4a18;border:2px solid var(--navy)}
 .out h2{margin:0 0 2px;font-size:18px}
+.out .use{font-size:12.5px;line-height:1.5;color:var(--navy);background:#eef4fb;border-radius:12px;padding:9px 11px;margin-top:12px}
 .out .sub{font-size:12px;color:var(--grey);margin-bottom:10px}
 .kv{display:grid;grid-template-columns:104px 1fr;gap:6px 10px;font-size:14px;border-top:1px solid var(--line);padding:8px 0}
 .kv b{color:var(--grey);font-weight:400;font-size:13px}
 .ck li{margin:4px 0;font-size:14px}
 .ck{padding-left:20px;margin:6px 0}
+#imgDlg{position:fixed;inset:0;background:#0f1d33cc;z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+#imgDlg .box{background:#fff;border-radius:20px;padding:14px;max-width:440px;width:100%;max-height:92vh;overflow:auto;text-align:center}
+#imgDlg img{width:100%;border-radius:14px;border:1px solid var(--line);-webkit-touch-callout:default}
+#imgDlg p{font-size:14px;margin:10px 0}
 @media print{.demo,.noprint,.top{display:none!important}body{background:#fff}.out{box-shadow:none}}
 </style>
 </head>
@@ -127,9 +132,10 @@ textarea{min-height:64px;resize:vertical}
     <button class="btn" style="width:100%" onclick="makeCard()">สร้างการ์ดสรุป</button>
     <p class="foot">ข้อมูลอยู่ในเครื่องคุณเท่านั้น ไม่ถูกส่งหรือบันทึกที่ไหน</p>
   </div>
+  <div id="imgDlg" role="dialog" aria-modal="true" aria-label="รูปการ์ดสรุป"><div class="box"><img id="imgOut" alt="การ์ดสรุปก่อนพบพยาบาล"><p>กดค้างที่รูป แล้วเลือก <b>บันทึกรูปภาพ</b> หรือ <b>เพิ่มไปยังรูปภาพ</b></p><div class="row" style="justify-content:center"><button class="btn" id="imgShare" style="display:none" onclick="shareImg()">แชร์ / บันทึก</button><a class="btn sec" id="imgDl" download="สรุปก่อนพบพยาบาล.png" style="text-decoration:none">ดาวน์โหลด</a><button class="btn sec" onclick="$('imgDlg').style.display='none'">ปิด</button></div></div></div>
   <div id="result" style="display:none">
     <div class="out" id="card"></div>
-    <div class="row noprint" style="margin-top:12px"><button class="btn" onclick="copyCard()">คัดลอกข้อความ</button><button class="btn sec" onclick="window.print()">พิมพ์ / บันทึก PDF</button><button class="btn sec" onclick="editAgain()">แก้ไข</button></div>
+    <div class="row noprint" style="margin-top:12px"><button class="btn" onclick="copyCard()">คัดลอกข้อความ</button><button class="btn sec" id="imgBtn" onclick="saveImg()">บันทึกเป็นรูปภาพ</button><button class="btn sec" onclick="editAgain()">แก้ไข</button></div>
     <div class="sec noprint" style="margin-top:12px"><h3>เตรียมอะไรไปบ้าง</h3>
       <ul class="ck"><li>บัตรประชาชน / บัตรสิทธิการรักษา</li><li>ยาที่กินอยู่ประจำ (ถ่ายรูปฉลากหรือเอาซองไป)</li><li>จดว่าเริ่มมีอาการวันไหน และแย่ลงเมื่อไร</li><li>เล่าว่าทำงานอะไร อยู่กลางแจ้งนานแค่ไหน ใส่หน้ากากหรือไม่</li><li>ถ้าเคยตรวจปอด/เอกซเรย์ ให้เอาผลไปด้วย</li><li>ถามได้เลยว่า “อาการนี้เกี่ยวกับงานหรือฝุ่นไหม”</li></ul>
     </div>
@@ -225,11 +231,20 @@ function makeCard(){
   const s=sel('sym'),so=$('symo').value.trim(),v=parseFloat($('pm').value),l=lvl(v),m=sel('mask')[0]||'ไม่ระบุ',d=sel('dis'),job=$('job').value||'ไม่ระบุ',h=$('hrs').value;
   const sym=[...s,...(so?[so]:[])].join(', ')||'ไม่ระบุ';
   const rows=[['อาการ',sym],['เริ่มเมื่อ',thDate($('onset').value)],['อาชีพ/กิจกรรม',job],['อยู่กลางแจ้ง',h?h+' ชม./วัน':'ไม่ระบุ'],['การป้องกัน',m],['PM2.5 ที่พบ',l?v+' µg/m³ ('+l[0]+')':'ไม่ระบุ'],['โรคประจำตัว',d.join(', ')||'ไม่ระบุ']];
-  $('card').innerHTML='<h2>สรุปก่อนพบพยาบาล</h2><div class="sub">สร้างเมื่อ '+thDate(new Date().toISOString().slice(0,10))+' · จากข้อมูลที่ผู้ป่วยกรอกเอง</div>'+rows.map(r=>`<div class="kv"><b>${r[0]}</b><div>${r[1]}</div></div>`).join('');
-  txt='สรุปก่อนพบพยาบาล\n'+rows.map(r=>r[0]+': '+r[1]).join('\n');
+  $('card').innerHTML='<h2>สรุปก่อนพบพยาบาล</h2><div class="sub">สร้างเมื่อ '+thDate(new Date().toISOString().slice(0,10))+' · จากข้อมูลที่ผู้ป่วยกรอกเอง</div>'+rows.map(r=>`<div class="kv"><b>${r[0]}</b><div>${r[1]}</div></div>`).join('')+'<div class="use">ใช้ยื่นให้เจ้าหน้าที่ที่จุดคัดกรอง หรือพยาบาลหน้าห้องตรวจ (OPD) ก่อนเข้ารับบริการ เพื่อช่วยซักประวัติให้เร็วและครบ · ไม่ใช่ผลการวินิจฉัย</div>';
+  txt='สรุปก่อนพบพยาบาล\n'+rows.map(r=>r[0]+': '+r[1]).join('\n')+'\n\nใช้ยื่นให้เจ้าหน้าที่ที่จุดคัดกรอง หรือพยาบาลหน้าห้องตรวจ (OPD) ก่อนเข้ารับบริการ เพื่อช่วยซักประวัติให้เร็วและครบ · ไม่ใช่ผลการวินิจฉัย';
   $('form').style.display='none';$('result').style.display='block';window.scrollTo(0,0);
 }
 function editAgain(){$('form').style.display='block';$('result').style.display='none';window.scrollTo(0,0)}
+let imgBlob=null;
+function loadH2C(){if(window.html2canvas)return Promise.resolve();const t=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});return t('/html2canvas.min.js').catch(()=>t('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'))}
+async function saveImg(){const b=$('imgBtn'),old=b.textContent;b.textContent='กำลังสร้างรูป…';b.disabled=true;
+  try{await loadH2C();const c=await html2canvas($('card'),{scale:2,backgroundColor:'#ffffff',useCORS:true});
+    imgBlob=await new Promise(r=>c.toBlob(r,'image/png'));const url=c.toDataURL('image/png');$('imgOut').src=url;$('imgDl').href=url;
+    const f=new File([imgBlob],'สรุปก่อนพบพยาบาล.png',{type:'image/png'});$('imgShare').style.display=(navigator.canShare&&navigator.canShare({files:[f]}))?'':'none';
+    $('imgDlg').style.display='flex'}
+  catch(e){alert('สร้างรูปไม่สำเร็จ ลองแคปหน้าจอการ์ดแทนได้')}finally{b.textContent=old;b.disabled=false}}
+async function shareImg(){if(!imgBlob)return;try{await navigator.share({files:[new File([imgBlob],'สรุปก่อนพบพยาบาล.png',{type:'image/png'})],title:'สรุปก่อนพบพยาบาล'})}catch(e){}}
 function copyCard(){navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>alert('คัดลอกแล้ว'),()=>{})}
 
 const LV=[
