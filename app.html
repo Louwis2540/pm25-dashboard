@@ -91,16 +91,17 @@ textarea{min-height:64px;resize:vertical}
 
 <!-- FINDER -->
 <section id="finder" class="screen">
-  <div class="top"><button class="back" onclick="go('home')" aria-label="กลับ">‹</button><h1 id="ftitle">บริการใกล้บ้าน<small id="fsub">โรงพยาบาลในเขตสุขภาพที่ 7</small></h1></div>
+  <div class="top"><button class="back" onclick="go('home')" aria-label="กลับ">‹</button><h1 id="ftitle">บริการใกล้บ้าน<small id="fsub">โรงพยาบาลและ รพ.สต. ในเขตสุขภาพที่ 7</small></h1></div>
   <div class="tools">
     <div class="row" id="prov"></div>
-    <div style="margin-top:10px"><input type="text" id="q" placeholder="ค้นหาชื่อโรงพยาบาล" oninput="render()"></div>
-    <label class="switch"><input type="checkbox" id="onlyClinic" onchange="render()"> แสดงเฉพาะที่มีคลินิกโรคจากการทำงาน</label>
+    <div style="margin-top:10px"><input type="text" id="q" placeholder="ค้นหาชื่อ รพ. / รพ.สต. ใกล้บ้าน" oninput="shown=40;render()"></div>
+    <div class="row" id="typ" style="margin-top:10px;align-items:center"><span style="font-size:13px;color:var(--grey);margin-right:2px">ประเภท</span></div>
+    <label class="switch"><input type="checkbox" id="onlyClinic" onchange="shown=40;render()"> แสดงเฉพาะที่มีคลินิกโรคจากการทำงาน</label>
     <div class="row" style="margin-top:10px"><button class="btn sm" onclick="locate()">📍 ใช้ตำแหน่งฉัน</button><span id="locmsg" style="font-size:12px;color:var(--grey);align-self:center"></span></div>
   </div>
   <div id="map"></div>
   <div id="list"></div>
-  <div class="note">พิกัดบนแผนที่ได้จากแผนที่เปิด (OpenStreetMap) อยู่ระหว่างตรวจสอบความถูกต้อง · ควรโทรสอบถามโรงพยาบาลก่อนเดินทางเพื่อยืนยันวัน เวลา และการนัดหมาย · ฉุกเฉินโทร 1669</div>
+  <div class="note">หมุดบนแผนที่มีเฉพาะโรงพยาบาลที่มีพิกัดแล้ว (จากแผนที่เปิด OpenStreetMap อยู่ระหว่างตรวจสอบ) หน่วยอื่นกดนำทางเพื่อค้นหาใน Google Maps · เมื่อใช้ตำแหน่งฉัน หน่วยที่ไม่มีพิกัดจะเรียงตามอำเภอที่คุณอยู่ · ควรโทรสอบถามโรงพยาบาลก่อนเดินทางเพื่อยืนยันวัน เวลา และการนัดหมาย · ฉุกเฉินโทร 1669</div>
 </section>
 
 <!-- PREP -->
@@ -148,50 +149,62 @@ textarea{min-height:64px;resize:vertical}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const H=[
-{p:'ขอนแก่น',n:'โรงพยาบาลขอนแก่น',c:1,d:3,lat:16.4305620,lng:102.8484612},
-{p:'ขอนแก่น',n:'โรงพยาบาลศรีนครินทร์ มหาวิทยาลัยขอนแก่น',c:1,d:4,lat:16.4682595,lng:102.8302327},
-{p:'ขอนแก่น',n:'โรงพยาบาลชุมแพ',c:1,d:1,lat:16.5456932,lng:102.0999099},
-{p:'ขอนแก่น',n:'โรงพยาบาลกรุงเทพขอนแก่น',c:0,d:1,lat:16.4423321,lng:102.8199756},
-{p:'ขอนแก่น',n:'โรงพยาบาลสิรินธร จังหวัดขอนแก่น',c:1,d:1,lat:null,lng:null},
-{p:'ร้อยเอ็ด',n:'โรงพยาบาลร้อยเอ็ด',c:1,d:2,lat:16.0484436,lng:103.6527039},
-{p:'มหาสารคาม',n:'โรงพยาบาลมหาสารคาม',c:1,d:1,lat:16.1814056,lng:103.2991217},
-{p:'กาฬสินธุ์',n:'โรงพยาบาลกาฬสินธุ์',c:1,d:2,lat:16.4346870,lng:103.5064022}
+{t:'รพ.',p:'ขอนแก่น',n:'โรงพยาบาลขอนแก่น',c:1,d:3,lat:16.4305620,lng:102.8484612},
+{t:'รพ.',p:'ขอนแก่น',n:'โรงพยาบาลศรีนครินทร์ มหาวิทยาลัยขอนแก่น',c:1,d:4,lat:16.4682595,lng:102.8302327},
+{t:'รพ.',p:'ขอนแก่น',n:'โรงพยาบาลชุมแพ',c:1,d:1,lat:16.5456932,lng:102.0999099},
+{t:'รพ.',p:'ขอนแก่น',n:'โรงพยาบาลกรุงเทพขอนแก่น',c:1,d:1,lat:16.4423321,lng:102.8199756},
+{t:'รพ.',p:'ขอนแก่น',n:'โรงพยาบาลสิรินธร จังหวัดขอนแก่น',c:1,d:1,lat:null,lng:null},
+{t:'รพ.',p:'ร้อยเอ็ด',n:'โรงพยาบาลร้อยเอ็ด',c:1,d:2,lat:16.0484436,lng:103.6527039},
+{t:'รพ.',p:'มหาสารคาม',n:'โรงพยาบาลมหาสารคาม',c:1,d:1,lat:16.1814056,lng:103.2991217},
+{t:'รพ.',p:'กาฬสินธุ์',n:'โรงพยาบาลกาฬสินธุ์',c:1,d:2,lat:16.4346870,lng:103.5064022}
 ];
+/* รพ. และ รพ.สต. เขตสุขภาพที่ 7: units-r7.json จากข้อมูลเครือข่ายหน่วยบริการ สปสช. ไตรมาส 4 ปีงบ 2568 (เฉพาะหน่วยที่เปิด) */
+let unitsReady=false,myA=null,myP=null,shown=40,DIST=null;
+async function getJSON(f){for(const u of['/'+f,f]){try{const r=await fetch(u);if(r.ok)return await r.json()}catch(e){}}return null}
+getJSON('units-r7.json').then(u=>{if(!u)return;const byN=Object.fromEntries(H.map(h=>[h.n,h]));
+  u.forEach(x=>{const h=byN[x.n];if(h){h.a=x.a;return}H.push({t:x.t,p:x.p,a:x.a,n:x.n,c:0,d:null,lat:null,lng:null})});unitsReady=true;render()});
 const $=id=>document.getElementById(id);
 function go(id,push){if(push!==false){const P={home:'/app',finder:null,prep:'/app/prep',protect:'/app/protect'};if(P[id])try{history.pushState(null,'',P[id])}catch(e){}}document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);if(id==='finder'){initMap();setTimeout(()=>{map.invalidateSize();fit()},60)}}
 /* finder */
-let prov='ทั้งหมด',me=null,map,layer;
+let prov='ทั้งหมด',typ='ทั้งหมด',me=null,map,layer;
 const provs=['ทั้งหมด','ขอนแก่น','ร้อยเอ็ด','มหาสารคาม','กาฬสินธุ์'];
 $('prov').innerHTML=provs.map(p=>`<button class="chip${p===prov?' on':''}" data-p="${p}">${p}</button>`).join('');
-$('prov').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;prov=b.dataset.p;[...$('prov').children].forEach(x=>x.classList.toggle('on',x===b));render()};
+$('typ').insertAdjacentHTML('beforeend',['ทั้งหมด','รพ.','รพ.สต.'].map(t=>`<button class="chip${t===typ?' on':''}" data-t="${t}">${t}</button>`).join(''));
+$('typ').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;typ=b.dataset.t;shown=40;[...$('typ').querySelectorAll('.chip')].forEach(x=>x.classList.toggle('on',x===b));render()};
+$('prov').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;prov=b.dataset.p;shown=40;[...$('prov').children].forEach(x=>x.classList.toggle('on',x===b));render()};
 function openFinder(mode){
   $('onlyClinic').checked=mode==='clinic';
   $('ftitle').firstChild.nodeValue=mode==='clinic'?'คลินิกโรคจากการทำงาน':'บริการใกล้บ้าน';
-  $('fsub').textContent=mode==='clinic'?'คลินิกอาชีวเวชศาสตร์ในเขตสุขภาพที่ 7':'โรงพยาบาลในเขตสุขภาพที่ 7';
+  $('fsub').textContent=mode==='clinic'?'คลินิกอาชีวเวชศาสตร์ในเขตสุขภาพที่ 7':'โรงพยาบาลและ รพ.สต. ในเขตสุขภาพที่ 7';
   go('finder',false);try{history.pushState(null,'',mode==='clinic'?'/app/clinic':'/app/hospital')}catch(e){}render();
 }
 function initMap(){if(map||typeof L==='undefined'){if(typeof L==='undefined')$('map').innerHTML='<div class="empty">แผนที่โหลดไม่ได้ในตอนนี้ — ดูรายการด้านล่างได้</div>';return}map=L.map('map',{zoomControl:true,attributionControl:true}).setView([16.3,103],8);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map);render()}
 function dist(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);const x=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function filtered(){
   const q=$('q').value.trim(),oc=$('onlyClinic').checked;
-  let a=H.filter(h=>(prov==='ทั้งหมด'||h.p===prov)&&(!oc||h.c)&&(!q||h.n.includes(q)));
+  let a=H.filter(h=>(prov==='ทั้งหมด'||h.p===prov)&&(typ==='ทั้งหมด'||h.t===typ)&&(!oc||h.c)&&(!q||h.n.includes(q)||(h.a&&h.a.includes(q))));
   a=a.map(h=>({...h,km:(me&&h.lat!=null)?dist(me[0],me[1],h.lat,h.lng):null}));
-  a.sort((x,y)=>{if(me){if(x.km==null)return 1;if(y.km==null)return -1;return x.km-y.km}if(x.lat==null)return 1;if(y.lat==null)return -1;return x.p.localeCompare(y.p,'th')||x.n.localeCompare(y.n,'th')});
+  const g=h=>me&&myA?(h.a===myA&&h.p===myP?0:h.p===myP?1:2):0;
+  a.sort((x,y)=>g(x)-g(y)||(me?((x.km??9e9)-(y.km??9e9)):0)||x.p.localeCompare(y.p,'th')||(x.a||'').localeCompare(y.a||'','th')||(x.t==='รพ.'?0:1)-(y.t==='รพ.'?0:1)||x.n.localeCompare(y.n,'th'));
   return a;
 }
 function fit(){if(!map||!layer)return;const pts=filtered().filter(h=>h.lat!=null).map(h=>[h.lat,h.lng]);if(me)pts.push(me);if(pts.length)map.fitBounds(pts,{padding:[24,24],maxZoom:12})}
 function render(){
-  const a=filtered();
-  $('list').innerHTML=a.length?a.map(h=>`<div class="res"><h3>${h.n}</h3><div class="meta">จ.${h.p}</div>
-  <span class="badge ${h.c?'b-yes':'b-no'}">${h.c?'มีคลินิกโรคจากการทำงาน':'ไม่มีคลินิกโรคจากการทำงาน'}</span><span class="badge b-no">แพทย์อาชีวเวชศาสตร์ ${h.d} ท่าน</span>${h.km!=null?`<span class="badge b-dist">ห่าง ${h.km.toFixed(1)} กม.</span>`:''}
-  <div class="act">${h.lat!=null?`<a class="btn sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}">🧭 นำทาง</a>`:'<span class="meta">ยังไม่มีพิกัดบนแผนที่</span>'}</div></div>`).join(''):'<div class="empty">ไม่พบรายการที่ตรงกับตัวกรอง</div>';
-  if(layer){layer.clearLayers();a.filter(h=>h.lat!=null).forEach(h=>L.marker([h.lat,h.lng]).addTo(layer).bindPopup('<b>'+h.n+'</b><br>'+(h.c?'มีคลินิกโรคจากการทำงาน':'ไม่มีคลินิกโรคจากการทำงาน')));if(me)L.circleMarker(me,{radius:8,color:'#2a6fdb',fillOpacity:.9}).addTo(layer).bindPopup('คุณอยู่ที่นี่');fit()}
+  const all=filtered(),a=all.slice(0,shown);
+  $('list').innerHTML=a.length?a.map(h=>`<div class="res"><h3>${h.n}</h3><div class="meta">${h.t} · ${h.a?'อ.'+h.a+' ':''}จ.${h.p}</div>
+  ${h.d!=null?`<span class="badge ${h.c?'b-yes':'b-no'}">${h.c?'มีคลินิกโรคจากการทำงาน':'ไม่มีคลินิกโรคจากการทำงาน'}</span><span class="badge b-no">แพทย์อาชีวเวชศาสตร์ ${h.d} ท่าน</span>`:''}${h.km!=null?`<span class="badge b-dist">ห่าง ${h.km.toFixed(1)} กม.</span>`:''}
+  <div class="act">${h.lat!=null?`<a class="btn sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}">🧭 นำทาง</a>`:`<a class="btn sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.n+' '+(h.a?'อำเภอ'+h.a+' ':'')+'จังหวัด'+h.p)}">🧭 นำทาง</a> <span class="meta">ค้นหาใน Google Maps</span>`}</div></div>`).join(''):`<div class="empty">${unitsReady?'ไม่พบรายการที่ตรงกับตัวกรอง':'กำลังโหลดรายชื่อหน่วยบริการ…'}</div>`;
+  if(all.length>a.length)$('list').insertAdjacentHTML('beforeend',`<button class="btn sec" style="width:100%" onclick="shown+=40;render()">แสดงเพิ่ม (เหลืออีก ${all.length-a.length} แห่ง)</button>`);
+  if(layer){layer.clearLayers();a.filter(h=>h.lat!=null).forEach(h=>L.marker([h.lat,h.lng]).addTo(layer).bindPopup('<b>'+h.n+'</b><br>'+(h.t==='รพ.'?(h.c?'มีคลินิกโรคจากการทำงาน':'ไม่มีคลินิกโรคจากการทำงาน'):h.t)));if(me)L.circleMarker(me,{radius:8,color:'#2a6fdb',fillOpacity:.9}).addTo(layer).bindPopup('คุณอยู่ที่นี่');fit()}
 }
 function locate(){
   if(!navigator.geolocation){$('locmsg').textContent='เครื่องนี้ไม่รองรับตำแหน่ง';return}
   $('locmsg').textContent='กำลังหา…';
-  navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.latitude,p.coords.longitude];$('locmsg').textContent='เรียงตามระยะทางแล้ว';render()},()=>{$('locmsg').textContent='ไม่ได้รับอนุญาตตำแหน่ง · เลือกจังหวัดแทนได้'},{timeout:10000});
+  navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.latitude,p.coords.longitude];$('locmsg').textContent='เรียงจากใกล้คุณแล้ว';findArea().then(()=>{if(myA)$('locmsg').textContent='คุณอยู่ อ.'+myA+' จ.'+myP+' · เรียงจากใกล้คุณแล้ว';shown=40;render()});render()},()=>{$('locmsg').textContent='ไม่ได้รับอนุญาตตำแหน่ง · เลือกจังหวัดแทนได้'},{timeout:10000});
 }
+function inRing(pt,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)c=!c}return c}
+async function findArea(){if(!me)return;if(!DIST)DIST=await getJSON('districts-r7.geojson');if(!DIST)return;const pt=[me[1],me[0]];
+  for(const f of DIST.features){const gm=f.geometry,polys=gm.type==='Polygon'?[gm.coordinates]:gm.coordinates;if(polys.some(pl=>inRing(pt,pl[0])&&!pl.slice(1).some(h=>inRing(pt,h)))){myA=f.properties.name;myP=f.properties.pv_name;return}}}
 /* prep */
 function chips(id,arr,multi=true){$(id).innerHTML=arr.map(x=>`<button type="button" class="chip" data-v="${x}">${x}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(!multi){[...$(id).children].forEach(c=>c!==b&&c.classList.remove('on'))}b.classList.toggle('on')}}
 chips('sym',['ไอ','แน่นหน้าอก','หายใจลำบาก/เหนื่อยง่าย','แสบตา/ตาแดง','คัดจมูก/น้ำมูก','ผื่น/คันผิวหนัง','ระคายคอ','ปวดศีรษะ']);
@@ -224,7 +237,7 @@ $('adv').innerHTML=`<div class="res" style="border-left:6px solid ${l[2]}"><h3>$
 $('lv').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;lvI=+b.dataset.i;advR()};advR();
 window.addEventListener('popstate',route);
 function route(){const p=location.pathname.replace(/\/+$/,'');if(p==='/app/clinic')openFinder2('clinic');else if(p==='/app/hospital')openFinder2('all');else if(p==='/app/prep')go('prep',false);else if(p==='/app/protect')go('protect',false);else go('home',false)}
-function openFinder2(m){$('onlyClinic').checked=m==='clinic';$('ftitle').firstChild.nodeValue=m==='clinic'?'คลินิกโรคจากการทำงาน':'บริการใกล้บ้าน';$('fsub').textContent=m==='clinic'?'คลินิกอาชีวเวชศาสตร์ในเขตสุขภาพที่ 7':'โรงพยาบาลในเขตสุขภาพที่ 7';go('finder',false);render()}
+function openFinder2(m){$('onlyClinic').checked=m==='clinic';$('ftitle').firstChild.nodeValue=m==='clinic'?'คลินิกโรคจากการทำงาน':'บริการใกล้บ้าน';$('fsub').textContent=m==='clinic'?'คลินิกอาชีวเวชศาสตร์ในเขตสุขภาพที่ 7':'โรงพยาบาลและ รพ.สต. ในเขตสุขภาพที่ 7';go('finder',false);render()}
 route();
 </script>
 </body>
