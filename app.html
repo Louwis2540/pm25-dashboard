@@ -164,7 +164,7 @@ const H=[
 {t:'รพ.',p:'มหาสารคาม',n:'โรงพยาบาลมหาสารคาม',c:1,d:1,lat:16.1814056,lng:103.2991217},
 {t:'รพ.',p:'กาฬสินธุ์',n:'โรงพยาบาลกาฬสินธุ์',c:1,d:2,lat:16.4346870,lng:103.5064022}
 ];
-/* รพ. และ รพ.สต. เขตสุขภาพที่ 7: units-r7.json จากข้อมูลเครือข่ายหน่วยบริการ สปสช. ไตรมาส 4 ปีงบ 2568 (เฉพาะหน่วยที่เปิด) */
+/* รพ. และ รพ.สต. เขตสุขภาพที่ 7: units-r7.json จากข้อมูลเครือข่ายหน่วยบริการ สปสช. ไตรมาส 4 ปีงบ 2568 (เฉพาะหน่วยที่เปิด); พิกัดโดยประมาณแทนด้วยหมุด CITIZENinfo (data.go.th, 2563) ที่อยู่ในอำเภอถูกต้อง */
 let unitsReady=false,myA=null,myP=null,shown=40,DIST=null,near=false,NEAR_N=0;const RKM=5;
 async function getJSON(f){for(const u of['/'+f,f]){try{const r=await fetch(u);if(r.ok)return await r.json()}catch(e){}}return null}
 getJSON('units-r7.json').then(u=>{if(!u)return;const byN=Object.fromEntries(H.map(h=>[h.n,h]));
